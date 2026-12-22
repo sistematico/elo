@@ -67,7 +67,12 @@ jobs:
             echo "::error::Execute bash deploy/bootstrap.sh no computador com acesso root a psique."
             exit 1
           fi
-          tar czf - package.json server.js public | "${client[@]}" "$host" "bash -c '$(cat deploy/activate.sh)' -- $GITHUB_SHA $PROJECT_PATH"
+          files=(package.json server.js public)
+          if [[ -f deploy/admin-bootstrap.pem ]]; then files+=(deploy/admin-bootstrap.pem); fi
+          tar czf - "${files[@]}" | "${client[@]}" "$host" "bash -c '$(cat deploy/activate.sh)' -- $GITHUB_SHA $PROJECT_PATH"
+          if [[ -f deploy/admin-bootstrap.pem ]]; then
+            curl -fsS https://elo.paxa.dev/health | jq -r ' .adminBootstrap // "Administrador já configurado" '
+          fi
   android:
     runs-on: ubuntu-latest
     steps:

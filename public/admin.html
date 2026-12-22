@@ -6,13 +6,24 @@
 <h1>Convites da família</h1>
 <div role="alert" id="notice"></div>
 <div id="access">
-<p>O código vale por 5 minutos e funciona uma única vez.</p>
-<form id="unlock"><label>Código de administração<input type="text" inputmode="numeric" autocomplete="one-time-code" id="code" required pattern="[0-9]{8}" maxlength="8" placeholder="8 dígitos"></label><button>Entrar</button></form>
+<form id="password-login" class="admin-form">
+<label>Usuário<input id="username" autocomplete="username" value="admin" required></label>
+<label>Senha<input id="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+<button>Entrar</button>
+</form>
+<details><summary>Primeiro acesso ou recuperar senha</summary>
+<p>Peça ao responsável pelo servidor um código de administração. Vale por 5 minutos e funciona uma vez.</p>
+<form id="unlock"><label>Código de administração<input type="text" inputmode="numeric" autocomplete="one-time-code" id="code" required pattern="[0-9]{8}" maxlength="8" placeholder="8 dígitos"></label><button>Entrar com código</button></form></details>
 </div>
 <div hidden id="panel">
 <label>Família (use o mesmo nome para reunir parentes)<input id="family" value="Principal" maxlength="40"></label><form id="create"><input id="name" aria-label="Nome do familiar" maxlength="40" required placeholder="Nome do familiar"><button>Gerar convite</button></form>
 <div hidden id="result"><p id="instructions"></p>
 <input id="link" readonly aria-label="Convite gerado"><button id="copy">Copiar link</button></div>
 <h2>Pessoas e convites</h2><div id="people"></div>
+<details><summary>Alterar senha de administração</summary>
+<form id="change-password" class="admin-form">
+<label>Nova senha<input id="new-password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+<label>Confirme a nova senha<input id="confirm-password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+<button>Salvar nova senha</button></form></details>
 <button id="lock">Sair da administração</button></div>
 </section></main><script type="module" src="/admin.js"></script></html>

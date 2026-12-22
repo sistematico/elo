@@ -7,6 +7,9 @@ function reset(){
  $('people').replaceChildren()
  $('link').value=''
  $('code').value=''
+ $('password').value=''
+ $('new-password').value=''
+ $('confirm-password').value=''
  $('access').hidden=false
 }
 async function request(action,extra={}){
@@ -15,11 +18,12 @@ async function request(action,extra={}){
   const response=await fetch('/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({adminSession,action,...extra})})
   if(!response.ok){
    if(response.status===403)reset()
-   $('notice').textContent=response.status===403?(action==='unlock'?'Código inválido ou vencido.':'Sessão encerrada. Entre novamente.'): 'Confira os dados e tente novamente.'
+   $('notice').textContent=response.status===403?(action==='unlock'?'Código inválido ou vencido.':action==='password-login'?'Usuário ou senha inválidos.':'Sessão encerrada. Entre novamente.'): response.status===429?'Muitas tentativas. Aguarde um minuto.':'Confira os dados e tente novamente.'
    return
   }
   if(action==='logout')return location.replace('/')
-  if(action==='unlock'){
+  if(action==='change-password'){reset();$('notice').textContent='Senha alterada. Entre com a nova senha.';return}
+  if(action==='unlock'||action==='password-login'){
    adminSession=(await response.json()).adminSession
    timer=setTimeout(()=>{reset();$('notice').textContent='Sessão encerrada.'},900000)
    return request('list')
@@ -51,6 +55,24 @@ async function request(action,extra={}){
    $('people').append(row)
   }
  }catch{$('notice').textContent='Sem resposta do servidor. Confira a conexão.'}
+}
+$('password-login').onsubmit=async e=>{
+ e.preventDefault()
+ const button=e.submitter||$('password-login').querySelector('button')
+ button.disabled=true
+ const password=$('password').value
+ $('password').value=''
+ await request('password-login',{username:$('username').value.trim(),password})
+ button.disabled=false
+}
+$('change-password').onsubmit=async e=>{
+ e.preventDefault()
+ const newPassword=$('new-password').value
+ if(newPassword!==$('confirm-password').value){$('notice').textContent='As senhas não coincidem.';return}
+ const button=e.submitter||$('change-password').querySelector('button')
+ button.disabled=true
+ await request('change-password',{newPassword})
+ button.disabled=false
 }
 $('unlock').onsubmit=e=>{e.preventDefault();request('unlock',{code:$('code').value});$('code').value=''}
 $('create').onsubmit=async e=>{

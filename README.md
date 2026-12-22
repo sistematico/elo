@@ -38,12 +38,12 @@ Mantenha o terminal aberto e acesse http://127.0.0.1:3000 no mesmo computador. P
 ## Gerar convites pelo navegador
 
 1. Após iniciar ou reiniciar o servidor atualizado, abra [Administrar convites](http://127.0.0.1:3000/admin) no computador do servidor. Em uma instalação HTTPS, acrescente `/admin` ao endereço do Elo.
-2. No terminal do servidor, na pasta do projeto, execute `node server.js admin` com o mesmo usuário e diretório DATA do serviço. Digite os 8 números no painel e toque em **Entrar**. O código vale por 5 minutos, com até 5 tentativas.
+2. Entre como **admin** com a sua senha. Na primeira configuração manual, execute `node server.js admin-inicializar` no servidor, com o mesmo usuário e DATA do serviço, para gerar a senha inicial. Guarde-a em um gerenciador de senhas. Se esquecer a senha, no terminal do servidor, na pasta do projeto, execute `node server.js admin` com o mesmo usuário e diretório DATA do serviço. Digite os 8 números no painel e toque em **Entrar**. O código vale por 5 minutos, com até 5 tentativas.
 3. Escreva o nome da pessoa e toque em **Gerar convite**. Copie o link antes de gerar o próximo. Para celulares, use o painel no endereço HTTPS acessível aos aparelhos. Um link de 127.0.0.1 só funciona no próprio computador.
 4. Compartilhe somente o convite individual. No aplicativo, cole o link inteiro no campo de convite. Para entrar você mesmo, gere um convite com seu nome.
 5. Use **Cancelar convite** ou **Remover acesso** conforme necessário. Ao terminar, toque em **Sair da administração**.
 
-A sessão administrativa dura 15 minutos. Recarregar a página perde o acesso. Gerar outro código invalida o anterior e encerra a sessão administrativa anterior. O servidor ignora o antigo arquivo admin.txt. Os convites e acessos dos familiares são preservados.
+Altere a senha no painel em **Alterar senha de administração** (mínimo de 12 caracteres). A alteração encerra a sessão e preserva os familiares e conversas. A sessão administrativa dura 15 minutos. Recarregar a página perde o acesso. Gerar outro código invalida o anterior e encerra a sessão administrativa anterior. O servidor ignora o antigo arquivo admin.txt. Os convites e acessos dos familiares são preservados.
 
 ### Alternativa pelo terminal
 

@@ -16,7 +16,7 @@ test('convites, privacidade e revogação',async t=>{
   return res.headers.get('set-cookie').split(';')[0]
  }
  const a=await join('Ana'),b=await join('Bia'),c=await join('Carlos')
- assert.doesNotMatch(await (await simulate('/',{},'','GET')).text(),/href="\/admin"|admin\.txt/i)
+ assert.match(await (await simulate('/',{},'','GET')).text(),/href="\/admin"/)
  assert.doesNotMatch(await (await simulate('/admin',{},'','GET')).text(),/admin\.txt/i)
  assert.equal((await post('admin',{action:'list',password:'antiga'},a)).status,403)
  const unlock=code=>post('admin',{action:'unlock',code})
@@ -59,7 +59,21 @@ test('convites, privacidade e revogação',async t=>{
  assert.equal((await post("delete",{},b)).status,200)
  assert.equal((await post("sync",{},b)).status,401)
  await admin({action:'remove',to:1})
- assert.equal(await admin({action:'logout'}),true)
+ const password=cli('admin-inicializar')
+ assert.throws(()=>cli('admin-inicializar'))
+ assert.equal((await post('admin',{action:'password-login',username:'admin',password:'senha-incorreta'})).status,403)
+ const loginAdmin=async password=>post('admin',{action:'password-login',username:'admin',password})
+ const loginResult=await loginAdmin(password)
+ assert.equal(loginResult.status,200)
+ const passwordSession=(await loginResult.json()).adminSession
+ assert.equal((await post('admin',{action:'list',adminSession})).status,403)
+ assert.equal((await post('admin',{action:'change-password',adminSession:passwordSession,newPassword:'curta'})).status,400)
+ assert.equal((await post('admin',{action:'change-password',adminSession:passwordSession,newPassword:'nova-senha-teste-123'})).status,200)
+ assert.equal((await post('admin',{action:'list',adminSession:passwordSession})).status,403)
+ assert.equal((await loginAdmin(password)).status,403)
+ const newSession=(await (await loginAdmin('nova-senha-teste-123')).json()).adminSession
+ assert.equal((await post('admin',{action:'logout',adminSession:newSession})).status,200)
+
  assert.equal((await post('admin',{adminSession,action:'list'})).status,403)
  assert.equal((await post('sync',{},a)).status,401)
  assert.equal((await simulate('/admin',{},'','GET')).status,200)

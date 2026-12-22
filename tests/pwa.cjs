@@ -1,6 +1,8 @@
 // Executado no Actions com o Chrome do runner e um servidor temporário.
 const assert=require('node:assert/strict')
 const {chromium}=require('playwright-core')
+const {execFileSync}=require('node:child_process')
+const {join}=require('node:path')
 async function run(){
   const browser=await chromium.launch({channel:'chrome'})
   try{
@@ -32,6 +34,38 @@ async function run(){
     await page.setViewportSize({width:1280,height:800})
     await page.waitForSelector('#welcome')
     assert.ok(await page.isVisible('#install'))
+    if(process.env.RUNNER_TEMP){
+      const data=join(process.env.RUNNER_TEMP,'elo')
+      const password=execFileSync(process.execPath,['server.js','admin-inicializar'],{encoding:'utf8',env:{...process.env,DATA:data}}).trim().split(': ')[1]
+      await page.setViewportSize({width:360,height:740})
+      await page.getByRole('link',{name:'Administrar família e gerar convites'}).click()
+      await page.addStyleTag({content:'html{font-size:130%}'})
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+      await page.locator('#password').fill(password)
+      await page.locator('#password-login button').click()
+      await page.locator('#panel').waitFor({state:'visible'})
+      await page.locator('#name').fill('Pessoa teste')
+      await page.locator('#create button').click()
+      await page.locator('#result').waitFor({state:'visible'})
+      const invite=await page.locator('#link').inputValue()
+      assert.match(invite,/\/#\w{48}$/)
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+      const other=await browser.newContext({viewport:{width:360,height:740}})
+      const relative=await other.newPage()
+      await relative.goto(invite)
+      await relative.locator('#login button').click()
+      await relative.locator('#family').waitFor({state:'visible'})
+      assert.match(await relative.locator('#me').textContent(),/Pessoa teste/)
+      await other.close()
+      await page.getByText('Alterar senha de administração',{exact:true}).click()
+      await page.locator('#new-password').fill('nova-senha-de-teste-123')
+      await page.locator('#confirm-password').fill('nova-senha-de-teste-123')
+      await page.locator('#change-password button').click()
+      await page.locator('#access').waitFor({state:'visible'})
+      await page.locator('#password').fill('nova-senha-de-teste-123')
+      await page.locator('#password-login button').click()
+      await page.locator('#panel').waitFor({state:'visible'})
+    }
     assert.deepEqual(errors,[])
   }finally{await browser.close()}
 }
