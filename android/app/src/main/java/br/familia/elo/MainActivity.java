@@ -10,7 +10,7 @@ import android.webkit.*;
 import java.util.ArrayList;
 
 public class MainActivity extends Activity {
-    private static final String SERVER = "https://elo.example.invalid";
+    private static final String SERVER = "https://elo.paxa.dev";
     private WebView web;
     private PermissionRequest pending;
 

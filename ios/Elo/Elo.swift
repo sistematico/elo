@@ -14,7 +14,7 @@ struct FamilyView: UIViewControllerRepresentable {
 }
 
 final class FamilyController: UIViewController, WKNavigationDelegate, WKUIDelegate {
-    private let server = URL(string: "https://elo.example.invalid")!
+    private let server = URL(string: "https://elo.paxa.dev")!
     private var web: WKWebView!
 
     override func viewDidLoad() {

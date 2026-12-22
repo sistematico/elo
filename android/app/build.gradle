@@ -1,11 +1,11 @@
-plugins { id 'com.android.application' version '8.7.3' }
+plugins { id 'com.android.application' version '8.10.1' }
 android {
     namespace 'br.familia.elo'
-    compileSdk 35
+    compileSdk 36
     defaultConfig {
         applicationId 'br.familia.elo'
         minSdk 26
-        targetSdk 35
+        targetSdk 36
         versionCode 1
         versionName '0.1'
     }

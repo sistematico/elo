@@ -23,11 +23,15 @@ async function request(action,extra={}){
   $('people').replaceChildren()
   for(const p of people){
    const row=document.createElement('article')
-   row.textContent=p.name+' • '+(p.active?'Ativo':p.expires>Date.now()?'Convite pendente':'Convite vencido')
+   row.textContent=p.name+' • '+p.family+' • '+(p.active?'Ativo':!p.pending?'Revogado':p.expires>Date.now()?'Convite pendente':'Convite vencido')
    const button=document.createElement('button')
    button.textContent=p.active?'Remover acesso':'Cancelar convite'
    button.onclick=()=>{if(confirm(button.textContent+' de '+p.name+'?'))request('remove',{to:p.id})}
-   row.append(button)
+   if(p.active||p.pending)row.append(button)
+   const erase=document.createElement("button")
+   erase.textContent="Excluir dados"
+   erase.onclick=()=>{if(confirm("Apagar permanentemente o perfil e as conversas de "+p.name+"?"))request("erase",{to:p.id})}
+   row.append(erase)
    $('people').append(row)
   }
  }catch{$('notice').textContent='Sem resposta do servidor. Confira a conexão.'}
@@ -37,7 +41,7 @@ $('create').onsubmit=async e=>{
  e.preventDefault()
  const button=e.submitter||$('create').querySelector('button')
  button.disabled=true
- await request('invite',{name:$('name').value.trim()})
+ await request('invite',{name:$('name').value.trim(),family:$('family').value.trim()})
  button.disabled=false
 }
 $('copy').onclick=async()=>{

@@ -1,6 +1,6 @@
 # Elo
 
-O Elo é um aplicativo de comunicação familiar pensado para pessoas idosas, com botões grandes e alto contraste. Cada família usa seu próprio servidor.
+O Elo é um aplicativo de comunicação familiar pensado para pessoas idosas, com botões grandes e alto contraste. O administrador reúne parentes pelo nome exato da família no convite. Use nomes distintos para grupos diferentes. Perfis anteriores pertencem ao grupo Principal.
 
 **Esta versão é um protótipo web instalável no iPhone, no Android e no computador.** Os projetos Android e iOS usam a interface web dentro de aplicativos próprios. Ainda não há versões publicadas nas lojas.
 
@@ -67,9 +67,9 @@ Acesse https://elo.exemplo.org:8443 substituindo pelo seu domínio. No iPhone us
 
 ## Aplicativos Android e iOS
 
-Os dois clientes carregam a interface do servidor em WebView e mantêm a sessão por cookie. Antes de compilar, substitua `https://elo.example.invalid` pelo endereço HTTPS confiável da família, sem caminho, nos arquivos abaixo. A origem é fixa para impedir navegação para outros sites dentro do aplicativo. A mudança de servidor exige recompilação. Não coloque chaves ou convites no código.
+Os dois clientes carregam a interface do servidor em WebView e mantêm a sessão por cookie. O destino dos dois aplicativos é `https://elo.paxa.dev`. Para outro servidor, ajuste os arquivos abaixo. A origem é fixa para impedir navegação para outros sites dentro do aplicativo. A mudança de servidor exige recompilação. Não coloque chaves ou convites no código.
 
-- **Android** — Edite `android/app/src/main/java/br/familia/elo/MainActivity.java`. Abra a pasta android no Android Studio com SDK 35, JDK 17 e Gradle 8.9 instalado localmente (sem wrapper no repositório). Selecione um dispositivo com Android 8 ou superior e execute Run. Para gerar um APK de teste pelo terminal, use `cd android && gradle assembleDebug`.
+- **Android** — Edite `android/app/src/main/java/br/familia/elo/MainActivity.java`. Abra a pasta android no Android Studio com SDK 36, JDK 17 e Gradle 8.11.1 instalado localmente (sem wrapper no repositório). Selecione um dispositivo com Android 8 ou superior e execute Run. Para gerar um APK de teste pelo terminal, use `cd android && gradle assembleDebug`.
 - **iOS** — Edite `ios/Elo/Elo.swift`. Em um Mac com Xcode e XcodeGen instalados, execute `cd ios && xcodegen generate && open Elo.xcodeproj`. Em Signing & Capabilities, selecione sua equipe e um identificador disponível. Execute no iPhone com iOS 16 ou superior.
 
 Use um convite por instalação. Abra o app e cole o convite manualmente. Links externos abrem no navegador. Verifique as permissões de câmera, microfone e rede local, além da persistência da sessão após fechar e reabrir. Os projetos ainda não foram compilados ou assinados neste ambiente.
@@ -92,9 +92,9 @@ Guia revisado em dezembro de 2026. Confira os requisitos oficiais antes de cada 
 
 **O Elo ainda não está pronto para envio.** Resolva estes pontos antes de solicitar revisão.
 
-1. **Separe as famílias.** Hoje cada instalação do servidor atende uma família e cada aplicativo aponta para um endereço fixo. Para uma distribuição pública a várias famílias, implemente isolamento de famílias no servidor ou uma forma segura de selecionar a instalação. Teste que uma família não consegue ver nomes, mensagens nem chamadas da outra. Se o objetivo for avaliar o app apenas com parentes, comece pelo TestFlight ou pelo teste interno do Google Play.
+1. **Separe as famílias.** O servidor filtra contatos e conversas por família. A administração é centralizada. Teste que uma família não consegue ver nomes, mensagens nem chamadas da outra. Se o objetivo for avaliar o app apenas com parentes, comece pelo TestFlight ou pelo teste interno do Google Play.
 2. **Prepare o servidor.** Depois da revisão de segurança, configure o endereço HTTPS definitivo nos dois clientes conforme a seção de aplicativos. Verifique o certificado, a disponibilidade fora do Wi-Fi de casa e a recuperação após queda de conexão. Proteja o painel administrativo. Não exponha o protótipo atual diretamente à internet.
-3. **Viabilize a revisão.** Crie um ambiente de demonstração isolado, acessível pela versão enviada, com dados fictícios e dois perfis para testar conversas e chamadas. Implemente acesso reutilizável para os revisores. O convite atual vence em 15 minutos e só funciona uma vez. Teste o acesso após reinstalar, em outra rede, sem depender de uma pessoa enviando códigos. Informe as credenciais somente nos campos privados das lojas. Nunca forneça a chave administrativa nem acesso à família real. Consulte as [regras de acesso do Google](https://support.google.com/googleplay/android-developer/answer/15748846) e as [diretrizes da Apple](https://developer.apple.com/app-store/review/guidelines/).
+3. **Viabilize a revisão.** Crie um ambiente de demonstração isolado, acessível pela versão enviada, com dados fictícios e dois perfis para testar conversas e chamadas. Ative os perfis de revisão conforme as instruções abaixo. O convite atual vence em 15 minutos e só funciona uma vez. Teste o acesso após reinstalar, em outra rede, sem depender de uma pessoa enviando códigos. Informe as credenciais somente nos campos privados das lojas. Nunca forneça a chave administrativa nem acesso à família real. Consulte as [regras de acesso do Google](https://support.google.com/googleplay/android-developer/answer/15748846) e as [diretrizes da Apple](https://developer.apple.com/app-store/review/guidelines/).
 4. **Revise segurança e privacidade.** Publique páginas HTTPS de suporte e política de privacidade acessíveis sem login. Inclua o link da política no app. Documente quem opera o servidor, quais dados recebe, finalidade, retenção, compartilhamento, proteção e exclusão. Considere nomes, identificadores, textos, áudios e registros do servidor. Diferencie as chamadas diretas dos recados armazenados. Não anuncie criptografia de ponta a ponta para as mensagens. Revogar acesso mantém registros no banco. Implemente os fluxos de exclusão de conta e dados aplicáveis, inclusive solicitação no app e página externa para o Google. Revise também bloqueio, denúncia e tratamento de abuso em mensagens.
 5. **Confira a experiência móvel.** A interface atual depende de WebView. A Apple pode recusar um aplicativo que apenas reproduz um site pela diretriz 4.2. Avalie o valor específico para celular, como atendimento de chamadas integrado ao sistema e recursos de acessibilidade. Teste em aparelhos reais com VoiceOver, TalkBack, fonte ampliada, câmera e microfone permitidos e negados. Verifique chamadas entre redes diferentes, perda de Wi-Fi e retorno ao app. Não prometa atendimento em segundo plano enquanto esse recurso estiver ausente.
 6. **Prepare a ficha.** Verifique a disponibilidade do nome Elo. Separe ícone, descrição curta e completa, contato de suporte e capturas reais com familiares fictícios. Mostre entrada por convite, contatos, conversa e chamada. Use os tamanhos solicitados por cada console. Informe que o serviço requer convite e servidor configurado.
@@ -135,7 +135,7 @@ open Elo.xcodeproj
 #### 1. Conta e configuração do projeto
 
 1. Crie uma conta no [Google Play Console](https://play.google.com/console/), escolha o tipo pessoal ou organização, conclua o cadastro, o pagamento e as verificações solicitadas. Crie o aplicativo, defina idioma, nome, tipo aplicativo, preço e aceite as declarações aplicáveis.
-2. **Atualize a configuração Android antes de enviar.** O arquivo `android/app/build.gradle` usa `compileSdk 35` e `targetSdk 35`. Desde 31 de agosto de 2026, novos apps de celular e atualizações exigem API 36 ou superior. Confira a [política de API de destino](https://support.google.com/googleplay/android-developer/answer/11926878). Instale a plataforma necessária no SDK Manager. Atualize o Android Gradle Plugin e o Gradle para versões compatíveis com o SDK escolhido, ajuste `compileSdk` e `targetSdk`, sincronize e teste as mudanças de comportamento. Aumentar o alvo não exige automaticamente aumentar `minSdk`.
+2. **Verifique a configuração Android antes de enviar.** O arquivo `android/app/build.gradle` usa `compileSdk 36` e `targetSdk 36`. Desde 31 de agosto de 2026, novos apps de celular e atualizações exigem API 36 ou superior. Confira a [política de API de destino](https://support.google.com/googleplay/android-developer/answer/11926878). Instale a plataforma necessária no SDK Manager. Atualize o Android Gradle Plugin e o Gradle para versões compatíveis com o SDK escolhido, ajuste `compileSdk` e `targetSdk`, sincronize e teste as mudanças de comportamento. Aumentar o alvo não exige automaticamente aumentar `minSdk`.
 3. Defina um `applicationId` disponível e definitivo antes do primeiro envio. Para manter o código Java atual, preserve o `namespace` se mudar apenas o identificador da loja. Defina `versionCode` como inteiro crescente e `versionName` como versão visível, por exemplo `'1.0'`.
 
 #### 2. Gerar e proteger o pacote assinado
@@ -157,3 +157,35 @@ open Elo.xcodeproj
 - Instale pelas lojas em aparelhos limpos. Gere convites novos, confira o envio e recebimento de mensagens e faça uma chamada entre Android e iPhone. Acompanhe falhas, avaliações e solicitações de suporte.
 - Para corrigir uma compilação já enviada, aumente `CURRENT_PROJECT_VERSION` no iOS e `versionCode` no Android antes de gerar os respectivos pacotes. Para uma nova versão pública, atualize também `MARKETING_VERSION` e `versionName`. Preserve identificadores e assinatura.
 - Registre o commit de cada versão, mantenha compatibilidade do servidor com clientes antigos e repita os testes antes de atualizar a interface compartilhada.
+
+
+## Deploy web em elo.paxa.dev
+
+O workflow `.github/workflows/deploy.yml` usa push em main ou execução manual em Actions → Elo web. O job Android é independente. O job web exige testes aprovados e envia apenas public, package.json e server.js. O SQLite e os segredos ficam em /var/lib/elo entre versões.
+
+1. Aponte o DNS para a VPS psique (23.94.50.176). Verifique as portas públicas 80 e 443, Nginx com /etc/nginx/conf.d, Certbot, Node 24+ em /usr/bin/node, systemd, curl, tar e flock. Em SELinux, confirme a permissão do Nginx para conectar ao backend em 127.0.0.1:3187. Mantenha essa porta interna.
+2. Configure os Secrets SSH_USER, SSH_PORT e SSH_PASS (ou SSH_KEY). A chave pública de host em deploy/known_hosts veio do cadastro SSH de psique. Se houver rotação, confirme a nova chave pelo console da VPS antes de atualizá-la.
+3. Na primeira execução, o workflow tenta instalar o serviço e o virtual host com sudo sem interação, usando Certbot por webroot. Se o usuário não tiver essa permissão, execute uma vez na VPS, na raiz de um checkout revisado, substituindo o usuário e e-mail pelos reais.
+
+```sh
+sudo env DEPLOY_USER=usuario_de_deploy ACME_EMAIL=seu-email@example.org bash deploy/setup.sh
+```
+
+4. Para deploys normais basta permissão de escrita em /opt/elo/releases e sudo sem senha restrito a `/usr/bin/systemctl restart elo.service`. Não conceda sudo irrestrito ao robô. Revise as configurações de produção e a renovação do certificado. Alterações em deploy/elo.service ou deploy/elo.conf após a instalação exigem reaplicar setup.sh. Proteja main e o ambiente production no GitHub.
+5. Confira `curl -fsS https://elo.paxa.dev/health` e compare version com o SHA da publicação. O script tenta voltar ao link da versão anterior em caso de falha no teste HTTPS. Não reverte o banco. Faça backup SQLite consistente antes de migrações. Diagnóstico na VPS com `sudo journalctl -u elo.service -n 60`. Acesse /admin com a chave de /var/lib/elo/admin.txt, mantendo-a fora dos logs.
+6. Revise o texto em /privacidade com o responsável pelo serviço antes da distribuição pública, incluindo identificação, canal externo de denúncias e exclusão, retenção de backups e registros do proxy. Teste acessibilidade e chamadas em aparelhos reais.
+
+### Credenciais de demonstração das lojas
+
+No servidor, ative somente durante a avaliação. O comando troca as duas credenciais e apaga as conversas de demonstração anteriores.
+
+```sh
+cd /opt/elo/releases/current
+sudo -u elo env DATA=/var/lib/elo /usr/bin/node server.js revisao ativar
+```
+
+Abra /var/lib/elo/review.txt de forma privada na VPS. Cada linha corresponde a um perfil de teste reutilizável. Forneça os códigos apenas nos campos privados de revisão. Use um por aparelho. Um novo login encerra a sessão anterior daquele perfil. Os dois perfis só podem conversar entre si. Nunca use dados reais. Para encerrar o acesso e limpar a demonstração, execute na mesma pasta
+
+```sh
+sudo -u elo env DATA=/var/lib/elo /usr/bin/node server.js revisao desativar
+```

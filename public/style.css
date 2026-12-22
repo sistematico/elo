@@ -35,3 +35,7 @@ a{color:#00594d}
 #link{width:100%;margin-bottom:8px}
 #people button{margin-top:8px;background:#962d38}
 #people article{width:100%;max-width:100%}
+#panel label{display:block;margin:12px 0}
+#panel label input{display:block;width:100%}
+summary{cursor:pointer;padding:10px}
+#chat details[open]{max-height:30vh;overflow:auto}

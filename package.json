@@ -1,1 +1,1 @@
-{"name":"elo","private":true,"type":"module","scripts":{"start":"node server.js","test":"node server.test.js"},"engines":{"node":">=24"}}
+{"name":"elo","private":true,"type":"module","scripts":{"start":"node server.js","test":"node server.test.js && node proxy.test.js"},"engines":{"node":">=24"}}

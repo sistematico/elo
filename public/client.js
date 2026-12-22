@@ -170,6 +170,8 @@ async function sync(){
   if(!result)return
   const changed=!me||JSON.stringify(people)!==JSON.stringify(result.people)
   me=result.user
+  show("delete",me.family!=="@review")
+  show("block",me.family!=="@review")
   $('me').textContent=me.name
   if(changed){
    people=result.people
@@ -205,3 +207,14 @@ if(location.hash){
  history.replaceState(null,'','/')
  show('welcome',true)
 }else sync()
+
+$('delete').onclick=async()=>{
+ if(!confirm('Excluir sua conta e todas as suas conversas para ambos os participantes? Esta ação é permanente.'))return
+ try{if(await api('delete',{}))location.replace('/')}
+ catch{note('Falha ao excluir a conta. Tente novamente.')}
+}
+$('block').onclick=async()=>{
+ if(!confirm('Bloquear este contato? Vocês deixarão de se ver. Para voltar a conversar será necessário um novo convite.'))return
+ try{if(await api('block',{to:peer}))location.reload()}
+ catch{note('Falha ao bloquear. Tente novamente.')}
+}

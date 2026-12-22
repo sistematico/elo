@@ -10,7 +10,7 @@
 <form id="unlock"><input type="password" id="password" required aria-label="Chave administrativa" placeholder="Chave"><button>Entrar</button></form>
 </div>
 <div hidden id="panel">
-<form id="create"><input id="name" aria-label="Nome do familiar" maxlength="40" required placeholder="Nome do familiar"><button>Gerar convite</button></form>
+<label>Família (use o mesmo nome para reunir parentes)<input id="family" value="Principal" maxlength="40"></label><form id="create"><input id="name" aria-label="Nome do familiar" maxlength="40" required placeholder="Nome do familiar"><button>Gerar convite</button></form>
 <div hidden id="result"><p id="instructions"></p>
 <input id="link" readonly aria-label="Convite gerado"><button id="copy">Copiar link</button></div>
 <h2>Pessoas e convites</h2><div id="people"></div>

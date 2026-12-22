@@ -1,0 +1,77 @@
+name: Elo web
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: elo-web
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: |
+          npm test
+          for file in public/*.js; do node --check "$file"; done
+          bash -n deploy/setup.sh
+          bash -n deploy/activate.sh
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    environment: production
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Publicar em psique
+        env:
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSHPASS: ${{ secrets.SSH_PASS }}
+          SSH_PORT: ${{ secrets.SSH_PORT || '2200' }}
+        run: |
+          set -euo pipefail
+          : "${SSH_USER:?Configure SSH_USER}"
+          client=(ssh -o HostKeyAlias=psique -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$PWD/deploy/known_hosts" -o ConnectTimeout=10 -p "$SSH_PORT")
+          if [[ -n "$SSH_KEY" ]]; then
+            umask 077
+            printf '%s\n' "$SSH_KEY" > "$RUNNER_TEMP/elo_key"
+            client+=(-i "$RUNNER_TEMP/elo_key" -o BatchMode=yes)
+          else
+            : "${SSHPASS:?Configure SSH_KEY ou SSH_PASS}"
+            command -v sshpass || sudo apt-get install -y sshpass
+            client=(sshpass -e "${client[@]}")
+          fi
+          host="$SSH_USER@23.94.50.176"
+          if ! "${client[@]}" "$host" 'test -f /etc/systemd/system/elo.service && test -d /opt/elo/releases && test -f /etc/nginx/conf.d/elo.paxa.dev.conf && grep -q ssl_certificate /etc/nginx/conf.d/elo.paxa.dev.conf'; then
+            tar czf - deploy/setup.sh deploy/elo.service deploy/elo.conf | "${client[@]}" "$host" 'set -eu
+              staging=$(mktemp -d)
+              tar xzf - -C "$staging"
+              sudo -n env DEPLOY_USER="$(id -un)" bash "$staging/deploy/setup.sh"
+              rm -r "$staging"'
+          fi
+          tar czf - package.json server.js public | "${client[@]}" "$SSH_USER@23.94.50.176" "bash -c '$(cat deploy/activate.sh)' -- $GITHUB_SHA"
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - run: gradle -p android assembleDebug
