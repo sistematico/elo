@@ -21,8 +21,8 @@ jobs:
       - run: |
           npm test
           for file in public/*.js; do node --check "$file"; done
-          bash -n deploy/setup.sh
-          bash -n deploy/activate.sh
+          for file in deploy/*.sh; do bash -n "$file"; done
+          sudo visudo -cf deploy/elo.sudoers.example
   deploy:
     needs: test
     if: github.ref == 'refs/heads/main'
@@ -38,7 +38,6 @@ jobs:
           SSH_USER: ${{ secrets.SSH_USER }}
           PROJECT_PATH: ${{ secrets.PROJECT_PATH || vars.PROJECT_PATH || '/var/www/elo.paxa.dev' }}
           SSH_KEY: ${{ secrets.SSH_KEY }}
-          SUDO_PASS: ${{ secrets.SUDO_PASS }}
           SSHPASS: ${{ secrets.SSH_PASS }}
           SSH_PORT: ${{ secrets.SSH_PORT || '2200' }}
         run: |
@@ -56,16 +55,11 @@ jobs:
             client=(sshpass -e "${client[@]}")
           fi
           host="$SSH_USER@23.94.50.176"
-          "${client[@]}" "$host" '/usr/bin/node --version || echo "Node indisponível em /usr/bin"; command -v certbot || echo "Certbot ausente"; test ! -e /etc/nginx/conf.d/elo.paxa.dev.conf || echo "Virtual host existente" '
-          if ! "${client[@]}" "$host" 'test -f /etc/systemd/system/elo.service && test -d /var/www/elo.paxa.dev/releases && test -f /etc/nginx/conf.d/elo.paxa.dev.conf && grep -q ssl_certificate /etc/nginx/conf.d/elo.paxa.dev.conf'; then
-            { printf '%s\n' "$SUDO_PASS"; tar czf - deploy/setup.sh deploy/elo.service deploy/elo.conf; } | "${client[@]}" "$host" 'set -eu
-              IFS= read -r password
-              staging=$(mktemp -d)
-              tar xzf - -C "$staging"
-              printf "%s\n" "$password" | sudo -S -p "" env DEPLOY_USER="$(id -un)" bash "$staging/deploy/setup.sh"
-              rm -r "$staging"'
+          if ! "${client[@]}" "$host" 'test -w /var/www/elo.paxa.dev/releases && test -f /etc/systemd/system/elo.service && sudo -n -l /usr/bin/systemctl restart elo.service >/dev/null'; then
+            echo "::error::Execute bash deploy/bootstrap.sh no computador com acesso root a psique."
+            exit 1
           fi
-          { printf '%s\n' "$SUDO_PASS"; tar czf - package.json server.js public; } | "${client[@]}" "$SSH_USER@23.94.50.176" "bash -c '$(cat deploy/activate.sh)' -- $GITHUB_SHA $PROJECT_PATH"
+          tar czf - package.json server.js public | "${client[@]}" "$host" "bash -c '$(cat deploy/activate.sh)' -- $GITHUB_SHA $PROJECT_PATH"
   android:
     runs-on: ubuntu-latest
     steps:

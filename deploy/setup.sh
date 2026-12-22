@@ -9,6 +9,7 @@ id "$DEPLOY_USER" >/dev/null
 /usr/bin/node -e 'if (+process.versions.node.split(".")[0]<24) process.exit(1)'
 command -v certbot
 nginx -t
+if [[ -f /etc/systemd/system/elo.service ]] && ! grep -q "^Description=Elo$" /etc/systemd/system/elo.service; then echo "Serviço preexistente"; exit 1; fi
 if [[ -e /etc/nginx/conf.d/elo.paxa.dev.conf ]] && ! grep -q '^# Elo managed' /etc/nginx/conf.d/elo.paxa.dev.conf; then
   echo 'Configuração Nginx preexistente. Confira antes de instalar.' >&2
   exit 1

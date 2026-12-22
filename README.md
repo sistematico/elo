@@ -165,11 +165,14 @@ O workflow `.github/workflows/deploy.yml` usa push em main ou execução manual 
 
 1. Aponte o DNS para a VPS psique (23.94.50.176). Verifique as portas públicas 80 e 443, Nginx com /etc/nginx/conf.d, Certbot, Node 24+ em /usr/bin/node, systemd, curl, tar e flock. Em SELinux, confirme a permissão do Nginx para conectar ao backend em 127.0.0.1:3187. Mantenha essa porta interna.
 2. Use PROJECT_PATH=/var/www/elo.paxa.dev (valor padrão). Configure os Secrets SSH_USER, SSH_PORT e SSH_PASS (ou SSH_KEY). A chave pública de host em deploy/known_hosts veio do cadastro SSH de psique. Se houver rotação, confirme a nova chave pelo console da VPS antes de atualizá-la.
-3. Na primeira execução, o workflow tenta instalar o serviço e o virtual host com sudo sem interação, usando Certbot por webroot. Se o usuário não tiver essa permissão, execute uma vez na VPS, na raiz de um checkout revisado, substituindo o usuário e e-mail pelos reais.
+3. Na primeira instalação, execute o comando abaixo no computador que acessa `root@psique` com chave SSH. Informe apenas o nome do usuário Linux correspondente a SSH_USER. O script instala o serviço, configura o Nginx e Certbot, valida o sudoers e publica o checkout local. Use uma cópia limpa e revisada do repositório. A chave SSH de root permanece no computador.
 
 ```sh
-sudo env DEPLOY_USER=usuario_de_deploy ACME_EMAIL=seu-email@example.org bash deploy/setup.sh
+cd /home/lucas/code/elo
+bash deploy/bootstrap.sh
 ```
+
+O exemplo em [deploy/elo.sudoers.example](deploy/elo.sudoers.example) permite apenas o comando de reinício do Elo. O instalador substitui o usuário de exemplo, valida a regra com visudo e instala /etc/sudoers.d/elo como root:root com modo 0440. Para instalar apenas a regra a partir de um checkout confiável na VPS, execute como root `bash deploy/install-sudoers.sh usuario_de_deploy`. Confira as demais permissões com `sudo -l -U usuario_de_deploy`. O script não restringe permissões concedidas por outros arquivos.
 
 4. Para deploys normais basta permissão de escrita em /var/www/elo.paxa.dev/releases e sudo sem senha restrito a `/usr/bin/systemctl restart elo.service`. Não conceda sudo irrestrito ao robô. Revise as configurações de produção e a renovação do certificado. Alterações em deploy/elo.service ou deploy/elo.conf após a instalação exigem reaplicar setup.sh. Proteja main e o ambiente production no GitHub.
 5. Confira `curl -fsS https://elo.paxa.dev/health` e compare version com o SHA da publicação. O script tenta voltar ao link da versão anterior em caso de falha no teste HTTPS. Não reverte o banco. Faça backup SQLite consistente antes de migrações. Diagnóstico na VPS com `sudo journalctl -u elo.service -n 60`. Acesse /admin com a chave de /var/lib/elo/admin.txt, mantendo-a fora dos logs.

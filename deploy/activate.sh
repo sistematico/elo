@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
-IFS= read -r password
 cd "$2/releases"
 sha=$1
 [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
@@ -14,7 +13,7 @@ previous=$(readlink current || true)
 switch_release(){
   ln -sfn "$1" .next || return 1
   mv -Tf .next current || return 1
-  printf "%s\n" "$password" | sudo -S -p "" /usr/bin/systemctl restart elo.service
+  sudo -n /usr/bin/systemctl restart elo.service
 }
 if ! switch_release "$stage"; then
   if [[ -n "$previous" ]]; then switch_release "$previous"; fi

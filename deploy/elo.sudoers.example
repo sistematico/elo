@@ -1,0 +1,3 @@
+# Elo - substitua elo_deploy pelo usuário SSH do GitHub Actions.
+# Instalar em /etc/sudoers.d/elo com proprietário root:root e modo 0440.
+elo_deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart elo.service
