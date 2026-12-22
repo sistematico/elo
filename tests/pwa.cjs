@@ -39,7 +39,7 @@ async function run(){
       const password=execFileSync(process.execPath,['server.js','admin-inicializar'],{encoding:'utf8',env:{...process.env,DATA:data}}).trim().split(': ')[1]
       await page.setViewportSize({width:360,height:740})
       await page.getByRole('link',{name:'Administrar família e gerar convites'}).click()
-      await page.addStyleTag({content:'html{font-size:130%}'})
+      await page.evaluate(()=>{document.documentElement.style.fontSize='130%'})
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
       await page.locator('#password').fill(password)
       await page.locator('#password-login button').click()
