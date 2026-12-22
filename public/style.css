@@ -45,3 +45,6 @@ header{flex-wrap:wrap}
 #guide{max-height:85dvh;overflow:auto}
 #guide h2{margin-top:0}
 #guide button{width:100%}
+#unlock{flex-wrap:wrap}
+#unlock label,#unlock input{display:block;width:100%}
+main{overflow-wrap:anywhere}

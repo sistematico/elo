@@ -1,7 +1,7 @@
 import http from 'node:http'
 import https from 'node:https'
 import { DatabaseSync } from 'node:sqlite'
-import { randomBytes, createHash, timingSafeEqual } from 'node:crypto'
+import { randomBytes, createHash, randomInt } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 
 const { PORT=3000, CERT, KEY, DATA='data' } = process.env
@@ -15,7 +15,8 @@ CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY AUTOINCREMENT, sender I
 const sql=q=>db.prepare(q)
 if(!sql('PRAGMA table_info(people)').all().some(c=>c.name==='family'))
  db.exec("ALTER TABLE people ADD COLUMN family TEXT NOT NULL DEFAULT 'Principal'")
-db.exec(`CREATE TABLE IF NOT EXISTS reviews(person INTEGER PRIMARY KEY, credential TEXT UNIQUE);
+db.exec(`CREATE TABLE IF NOT EXISTS administration(id INTEGER PRIMARY KEY, otp TEXT, expires INTEGER, attempts INTEGER, session TEXT);
+CREATE TABLE IF NOT EXISTS reviews(person INTEGER PRIMARY KEY, credential TEXT UNIQUE);
 CREATE TABLE IF NOT EXISTS blocks(owner INTEGER, target INTEGER, PRIMARY KEY(owner,target));`)
 function erase(id){
  db.exec('BEGIN IMMEDIATE')
@@ -30,6 +31,11 @@ const token=()=>randomBytes(24).toString('hex')
 const hash=s=>createHash('sha256').update(s).digest('hex')
 const [, ,command,arg]=process.argv
 export function cli(command,arg,family='Principal'){
+ if(command==='admin'){
+  const pin=String(randomInt(100000000)).padStart(8,'0')
+  sql('INSERT OR REPLACE INTO administration VALUES(1,?,?,5,NULL)').run(hash(pin),Date.now()+300000)
+  return pin
+ }
  if(command==='revisao'){
   if(!['ativar','desativar'].includes(arg))throw Error('Use ativar ou desativar')
   for(const {person} of sql('SELECT person FROM reviews').all())erase(person)
@@ -54,15 +60,9 @@ export function cli(command,arg,family='Principal'){
 }
 if(command){
  const result=cli(command,arg,process.argv[4])
- if(result)console.log('/#'+result)
+ if(result)console.log(command==='admin'?'Código de administração (5 minutos): '+result:'/#'+result)
  process.exit()
 }
-const adminPath=DATA+'/admin.txt'
-try{
- writeFileSync(adminPath,token()+'\n',{flag:'wx',mode:0o600})
-}catch(error){if(error.code!=='EEXIST')throw error}
-const adminKey=readFileSync(adminPath,'utf8').trim()
-if(!/^[a-f0-9]{48}$/.test(adminKey))throw Error('Chave administrativa inválida')
 const files={'/sw.js':['sw.js','text/javascript'],'/install.js':['install.js','text/javascript'],'/privacidade':['privacy.html','text/html'],'/admin':['admin.html','text/html'],'/admin.js':['admin.js','text/javascript'],'/small.png':['small.png','image/png'],'/':['index.html','text/html'],'/app.js':['client.js','text/javascript'],'/style.css':['style.css','text/css'],'/manifest.webmanifest':['manifest.webmanifest','application/manifest+json'],'/icon.png':['icon.png','image/png']}
 const calls=['offer','answer','ice','end']
 const limits=new Map()
@@ -96,10 +96,25 @@ export async function handle(req,res){
    if((size+=chunk.length)>(admin?1024:4200000))return reply(null,413)
    parts.push(chunk)
   }
-  const {code,to,kind,body,after=0,password,name,action,family}=JSON.parse(Buffer.concat(parts))
+  const {code,to,kind,body,after=0,adminSession,name,action,family}=JSON.parse(Buffer.concat(parts))
   const now=Date.now()
   if(admin){
-   if(typeof password!=='string'||!timingSafeEqual(Buffer.from(hash(password)),Buffer.from(hash(adminKey))))return reply(null,403)
+   if(action==='unlock'){
+    if(typeof code!=='string'||!/^\d{8}$/.test(code))return reply(null,403)
+    const secret=token()
+    const granted=sql(`UPDATE administration SET attempts=attempts-1,
+     session=CASE WHEN otp=? THEN ? END,
+     expires=CASE WHEN otp=? THEN ? ELSE expires END,
+     otp=CASE WHEN otp=? THEN NULL ELSE otp END
+     WHERE id=1 AND otp IS NOT NULL AND attempts>0 AND expires>?
+     RETURNING session IS NOT NULL AS ok`).get(hash(code),hash(secret),hash(code),now+900000,hash(code),now)
+    return granted?.ok?reply({adminSession:secret}):reply(null,403)
+   }
+   if(typeof adminSession!=='string'||!sql('SELECT 1 FROM administration WHERE session=? AND expires>?').get(hash(adminSession),now))return reply(null,403)
+   if(action==='logout'){
+    sql('DELETE FROM administration WHERE session=?').run(hash(adminSession))
+    return reply(true)
+   }
    let invite
    if(action==='invite'&&typeof name==='string'&&name.trim()&&name.length<=40)invite=cli('convidar',name,family)
    else if(action==='erase'&&Number.isSafeInteger(to))erase(to)

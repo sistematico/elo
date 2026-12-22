@@ -6,8 +6,8 @@
 <h1>Convites da família</h1>
 <div role="alert" id="notice"></div>
 <div id="access">
-<p>No computador do servidor, abra o arquivo <strong>data/admin.txt</strong> na pasta do Elo. Cole a chave abaixo. Guarde essa chave só para você.</p>
-<form id="unlock"><input type="password" id="password" required aria-label="Chave administrativa" placeholder="Chave"><button>Entrar</button></form>
+<p>O código vale por 5 minutos e funciona uma única vez.</p>
+<form id="unlock"><label>Código de administração<input type="text" inputmode="numeric" autocomplete="one-time-code" id="code" required pattern="[0-9]{8}" maxlength="8" placeholder="8 dígitos"></label><button>Entrar</button></form>
 </div>
 <div hidden id="panel">
 <label>Família (use o mesmo nome para reunir parentes)<input id="family" value="Principal" maxlength="40"></label><form id="create"><input id="name" aria-label="Nome do familiar" maxlength="40" required placeholder="Nome do familiar"><button>Gerar convite</button></form>

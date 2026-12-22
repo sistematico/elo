@@ -1,15 +1,31 @@
 const $=id=>document.getElementById(id)
-let password=''
+let adminSession='',timer
+function reset(){
+ clearTimeout(timer)
+ adminSession=''
+ $('panel').hidden=true
+ $('people').replaceChildren()
+ $('link').value=''
+ $('code').value=''
+ $('access').hidden=false
+}
 async function request(action,extra={}){
  $('notice').textContent=''
  try{
-  const response=await fetch('/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password,action,...extra})})
+  const response=await fetch('/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({adminSession,action,...extra})})
   if(!response.ok){
-   $('notice').textContent=response.status===403?'Chave incorreta.':'Confira os dados e tente novamente.'
+   if(response.status===403)reset()
+   $('notice').textContent=response.status===403?(action==='unlock'?'Código inválido ou vencido.':'Sessão encerrada. Entre novamente.'): 'Confira os dados e tente novamente.'
    return
   }
+  if(action==='logout')return location.replace('/')
+  if(action==='unlock'){
+   adminSession=(await response.json()).adminSession
+   timer=setTimeout(()=>{reset();$('notice').textContent='Sessão encerrada.'},900000)
+   return request('list')
+  }
   const {people,invite}=await response.json()
-  $('password').value=''
+  if(!adminSession)return
   $('access').hidden=true
   $('panel').hidden=false
   $('result').hidden=!invite
@@ -36,7 +52,7 @@ async function request(action,extra={}){
   }
  }catch{$('notice').textContent='Sem resposta do servidor. Confira a conexão.'}
 }
-$('unlock').onsubmit=e=>{e.preventDefault();password=$('password').value.trim();request('list')}
+$('unlock').onsubmit=e=>{e.preventDefault();request('unlock',{code:$('code').value});$('code').value=''}
 $('create').onsubmit=async e=>{
  e.preventDefault()
  const button=e.submitter||$('create').querySelector('button')
@@ -48,5 +64,5 @@ $('copy').onclick=async()=>{
  try{await navigator.clipboard.writeText($('link').value);$('copy').textContent='Link copiado'}
  catch{$('link').select();$('notice').textContent='Copie o texto selecionado.'}
 }
-$('lock').onclick=()=>location.replace('/')
-addEventListener('pagehide',()=>{password='';$('panel').hidden=true;$('link').value='';$('password').value='';$('access').hidden=false})
+$('lock').onclick=()=>{request('logout');reset()}
+addEventListener('pagehide',reset)
