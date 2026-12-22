@@ -39,3 +39,9 @@ a{color:#00594d}
 #panel label input{display:block;width:100%}
 summary{cursor:pointer;padding:10px}
 #chat details[open]{max-height:30vh;overflow:auto}
+header{flex-wrap:wrap}
+#me{overflow-wrap:anywhere;flex:1;text-align:right}
+#install{background:#ffdfaa;color:#183e37;font-size:1rem;min-height:48px}
+#guide{max-height:85dvh;overflow:auto}
+#guide h2{margin-top:0}
+#guide button{width:100%}

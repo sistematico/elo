@@ -4,6 +4,16 @@ O Elo é um aplicativo de comunicação familiar pensado para pessoas idosas, co
 
 **Esta versão é um protótipo web instalável no iPhone, no Android e no computador.** Os projetos Android e iOS usam a interface web dentro de aplicativos próprios. Ainda não há versões publicadas nas lojas.
 
+## Instalar a versão web (PWA)
+
+Abra [elo.paxa.dev](https://elo.paxa.dev/) no navegador e escolha **Instalar Elo**. O botão abre a confirmação de instalação quando disponível ou mostra as instruções do navegador. Instale antes de usar o convite e abra o app pelo novo ícone. Em alguns sistemas a sessão do navegador não é compartilhada com o aplicativo instalado.
+
+- **Android** — No Chrome, use o menu ⋮ → Adicionar à tela inicial → Instalar.
+- **iPhone e iPad** — No Safari, use Compartilhar → Adicionar à Tela de Início. Ative Abrir como App se a opção aparecer.
+- **Windows, Linux e macOS** — No Chrome ou Edge, use o ícone de instalação na barra de endereço ou o menu do navegador. No Safari compatível do Mac, use Arquivo → Adicionar ao Dock.
+
+A PWA dispensa APK e lojas. Depois da primeira visita com conexão, o navegador pode abrir a interface sem rede e tentar reconectar. O cache do service worker contém apenas arquivos públicos. Não guarda conversas, convites ou respostas da API. Para trocar mensagens ou ligar, o servidor precisa estar acessível. O acesso pela rede local funciona sem internet quando a própria rede fornece o servidor HTTPS e o DNS.
+
 ## Recursos implementados
 
 - Mensagens de texto e emojis em conversas individuais.
@@ -200,6 +210,8 @@ sudo -u elo env DATA=/var/lib/elo /usr/bin/node server.js revisao desativar
 ## Instalar o Elo por APK sem publicar no Google Play
 
 ### Baixar pelo GitHub
+
+Cada push na branch `main` dispara a compilação do APK no GitHub Actions. O resumo da execução inclui um link para o ZIP após a verificação da assinatura. A execução manual é opcional. O APK de distribuição requer os Secrets descritos abaixo.
 
 1. Abra [Actions → Elo web](https://github.com/sistematico/elo/actions/workflows/deploy.yml) e escolha uma execução da main com o job **android** aprovado. A compilação Android é independente do deploy web. Para gerar outra, use **Run workflow**.
 2. No resumo da execução, abra **Artifacts → Elo-Android**. Entre no GitHub se solicitado. Extraia o ZIP. O artefato fica disponível por até 30 dias.

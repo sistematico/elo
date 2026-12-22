@@ -30,6 +30,7 @@ public class MainActivity extends Activity {
             return insets;
         });
         web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setUserAgentString(web.getSettings().getUserAgentString() + " EloNative");
         web.getSettings().setAllowFileAccess(false);
         web.getSettings().setAllowContentAccess(false);
         web.getSettings().setMediaPlaybackRequiresUserGesture(false);

@@ -20,6 +20,7 @@ final class FamilyController: UIViewController, WKNavigationDelegate, WKUIDelega
     override func viewDidLoad() {
         super.viewDidLoad()
         let config = WKWebViewConfiguration()
+        config.applicationNameForUserAgent = "EloNative"
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
         web = WKWebView(frame: .zero, configuration: config)

@@ -1,8 +1,16 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Elo • Minha família</title>
+<meta name="theme-color" content="#004d45"><meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon.png"><link rel="stylesheet" href="/style.css">
 <main>
-<header><img src="/icon.png" width="48" alt="">Elo <small id="me"></small></header>
+<header><img src="/icon.png" width="48" alt="">Elo <small id="me"></small><button id="install" hidden>Instalar Elo</button></header>
+<dialog id="guide" aria-labelledby="guide-title">
+<h2 id="guide-title">Instalar o Elo</h2>
+<p><strong>iPhone e iPad</strong><br>No Safari, toque em Compartilhar e depois em Adicionar à Tela de Início. Se aparecer, ative Abrir como App.</p>
+<p><strong>Android</strong><br>No Chrome, toque no menu ⋮ e escolha Adicionar à tela inicial ou Instalar aplicativo.</p>
+<p><strong>Computador</strong><br>No Chrome ou Edge, procure o ícone de instalação na barra de endereço ou a opção de instalar no menu. No Safari do Mac, use Arquivo → Adicionar ao Dock.</p>
+<p>Abra o Elo pelo novo ícone antes de usar seu convite.</p>
+<form method="dialog"><button>Entendi</button></form></dialog>
 <div role="status" id="notice"></div>
 <section id="welcome" hidden>
 <h1>Um lugar para a família</h1>
@@ -20,4 +28,4 @@
 <nav><button id="record">🎙 Gravar áudio</button><button id="cancel" hidden>Cancelar</button></nav>
 </section>
 <dialog id="call"><h2 id="caller"></h2><video autoplay playsinline id="remote"></video><video autoplay playsinline muted id="local"></video><nav><button id="accept">Atender</button><button id="end">Desligar</button></nav></dialog>
-</main><script type="module" src="/app.js"></script></html>
+</main><script type="module" src="/install.js"></script><script type="module" src="/app.js"></script></html>

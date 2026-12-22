@@ -15,4 +15,13 @@ test('HTTPS via Nginx, origem e cookie',async t=>{
  const get=path=>simulate(path,{},'','GET')
  assert.deepEqual(await (await get('/health')).json(),{ok:true,version:'teste'})
  assert.equal((await get('/privacidade')).status,200)
+ const manifest=await (await get('/manifest.webmanifest')).json()
+ assert.equal(manifest.start_url,'/')
+ for(const icon of manifest.icons){
+  const bytes=Buffer.from(await (await get(icon.src)).arrayBuffer())
+  assert.equal(bytes.readUInt32BE(16)+'x'+bytes.readUInt32BE(20),icon.sizes)
+ }
+ for(const file of ['/sw.js','/install.js']){
+  assert.equal((await get(file)).headers.get('content-type'),'text/javascript')
+ }
 })

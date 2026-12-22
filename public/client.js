@@ -192,7 +192,7 @@ async function sync(){
    }else try{await receive(m)}catch{note('Falha na chamada.')}
   }
   if(result.events.length===10)delay=50
- }catch{note('Reconectando…')}
+ }catch{note('Reconectando… Confira a rede. As conversas precisam do servidor do Elo.')}
  setTimeout(sync,delay)
 }
 $('login').onsubmit=async e=>{

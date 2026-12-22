@@ -63,7 +63,7 @@ try{
 }catch(error){if(error.code!=='EEXIST')throw error}
 const adminKey=readFileSync(adminPath,'utf8').trim()
 if(!/^[a-f0-9]{48}$/.test(adminKey))throw Error('Chave administrativa inválida')
-const files={'/privacidade':['privacy.html','text/html'],'/admin':['admin.html','text/html'],'/admin.js':['admin.js','text/javascript'],'/small.png':['small.png','image/png'],'/':['index.html','text/html'],'/app.js':['client.js','text/javascript'],'/style.css':['style.css','text/css'],'/manifest.webmanifest':['manifest.webmanifest','application/manifest+json'],'/icon.png':['icon.png','image/png']}
+const files={'/sw.js':['sw.js','text/javascript'],'/install.js':['install.js','text/javascript'],'/privacidade':['privacy.html','text/html'],'/admin':['admin.html','text/html'],'/admin.js':['admin.js','text/javascript'],'/small.png':['small.png','image/png'],'/':['index.html','text/html'],'/app.js':['client.js','text/javascript'],'/style.css':['style.css','text/css'],'/manifest.webmanifest':['manifest.webmanifest','application/manifest+json'],'/icon.png':['icon.png','image/png']}
 const calls=['offer','answer','ice','end']
 const limits=new Map()
 setInterval(()=>{
