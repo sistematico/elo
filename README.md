@@ -163,14 +163,18 @@ open Elo.xcodeproj
 
 O workflow `.github/workflows/deploy.yml` usa push em main ou execução manual em Actions → Elo web. Os jobs de Android e iOS compilam separadamente, sem assinatura de distribuição. O job web exige testes aprovados e envia apenas public, package.json e server.js. O SQLite e os segredos ficam em /var/lib/elo entre versões.
 
-1. Aponte o DNS para a VPS psique (23.94.50.176). Verifique as portas públicas 80 e 443, Nginx com /etc/nginx/conf.d, Certbot, Node 24+ em /usr/bin/node, systemd, curl, tar e flock. Em SELinux, confirme a permissão do Nginx para conectar ao backend em 127.0.0.1:3187. Mantenha essa porta interna.
+1. Aponte o DNS para a VPS psique (23.94.50.176). Verifique as portas públicas 80 e 443, Nginx com /etc/nginx/sites.d ou /etc/nginx/conf.d, Certbot com o plugin DNS da Cloudflare, Node 24+ em /usr/bin/node, systemd, curl, tar e flock. Em SELinux, confirme a permissão do Nginx para conectar ao backend em 127.0.0.1:3187. Mantenha essa porta interna.
 2. Use PROJECT_PATH=/var/www/elo.paxa.dev (valor padrão). Configure os Secrets SSH_USER, SSH_PORT e SSH_PASS (ou SSH_KEY). A chave pública de host em deploy/known_hosts veio do cadastro SSH de psique. Se houver rotação, confirme a nova chave pelo console da VPS antes de atualizá-la.
 3. Na primeira instalação, execute o comando abaixo no computador que acessa `root@psique` com chave SSH. Informe apenas o nome do usuário Linux correspondente a SSH_USER. O script instala o serviço, configura o Nginx e Certbot, valida o sudoers e publica o checkout local. Use uma cópia limpa e revisada do repositório. A chave SSH de root permanece no computador.
 
 ```sh
 cd /home/lucas/code/elo
-bash deploy/bootstrap.sh
+bash deploy/bootstrap.sh nginx
 ```
+
+Em psique, o usuário de deploy é `nginx`. O instalador verifica se um certificado existente cobre `elo.paxa.dev`, inclusive um curinga válido para `*.paxa.dev`. Só na ausência de um certificado válido executa `certbot certonly --dns-cloudflare --dns-cloudflare-credentials /etc/cloudflare.ini --non-interactive -d elo.paxa.dev` com as opções do alias Bash `mkcert` de psique. A validação DNS dispensa o desafio HTTP. Não força webroot nem altera tokens, contas ou hooks de renovação. Mantenha /etc/cloudflare.ini apenas na VPS, fora do repositório e dos logs. Confirme que a renovação existente recarrega o Nginx.
+
+O arquivo preferencial é `/etc/nginx/sites.d/70-elo.paxa.dev.conf`. A configuração antiga em conf.d é migrada somente se identificada como gerenciada pelo Elo. O script valida a inclusão via `nginx -T` e restaura o arquivo anterior se o teste ou a recarga falhar.
 
 O exemplo em [deploy/elo.sudoers.example](deploy/elo.sudoers.example) permite apenas o comando de reinício do Elo. O instalador substitui o usuário de exemplo, valida a regra com visudo e instala /etc/sudoers.d/elo como root:root com modo 0440. Para instalar apenas a regra a partir de um checkout confiável na VPS, execute como root `bash deploy/install-sudoers.sh usuario_de_deploy`. Confira as demais permissões com `sudo -l -U usuario_de_deploy`. O script não restringe permissões concedidas por outros arquivos.
 
