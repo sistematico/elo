@@ -7,9 +7,9 @@ User=elo
 Group=elo
 StateDirectory=elo
 StateDirectoryMode=0700
-WorkingDirectory=/opt/elo/releases/current
+WorkingDirectory=/var/www/elo.paxa.dev/releases/current
 Environment=NODE_ENV=production PORT=3187 DATA=/var/lib/elo PUBLIC_ORIGIN=https://elo.paxa.dev
-EnvironmentFile=/opt/elo/releases/current/release.env
+EnvironmentFile=/var/www/elo.paxa.dev/releases/current/release.env
 ExecStart=/usr/bin/node server.js
 Restart=on-failure
 RestartSec=3

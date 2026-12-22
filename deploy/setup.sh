@@ -14,8 +14,9 @@ if [[ -e /etc/nginx/conf.d/elo.paxa.dev.conf ]] && ! grep -q '^# Elo managed' /e
   exit 1
 fi
 getent passwd elo >/dev/null || useradd --system --user-group --home-dir /var/lib/elo --shell /sbin/nologin elo
-install -d -m 755 /opt/elo /opt/elo/releases /var/www/elo-acme
-install -d -o "$DEPLOY_USER" -m 755 /opt/elo/releases
+mkdir -p /var/www/elo.paxa.dev
+install -d -m 755 /var/www/elo-acme
+install -d -o "$DEPLOY_USER" -m 755 /var/www/elo.paxa.dev/releases
 install -m 644 elo.service /etc/systemd/system/elo.service
 systemctl daemon-reload
 systemctl enable elo.service

@@ -161,17 +161,17 @@ open Elo.xcodeproj
 
 ## Deploy web em elo.paxa.dev
 
-O workflow `.github/workflows/deploy.yml` usa push em main ou execução manual em Actions → Elo web. O job Android é independente. O job web exige testes aprovados e envia apenas public, package.json e server.js. O SQLite e os segredos ficam em /var/lib/elo entre versões.
+O workflow `.github/workflows/deploy.yml` usa push em main ou execução manual em Actions → Elo web. Os jobs de Android e iOS compilam separadamente, sem assinatura de distribuição. O job web exige testes aprovados e envia apenas public, package.json e server.js. O SQLite e os segredos ficam em /var/lib/elo entre versões.
 
 1. Aponte o DNS para a VPS psique (23.94.50.176). Verifique as portas públicas 80 e 443, Nginx com /etc/nginx/conf.d, Certbot, Node 24+ em /usr/bin/node, systemd, curl, tar e flock. Em SELinux, confirme a permissão do Nginx para conectar ao backend em 127.0.0.1:3187. Mantenha essa porta interna.
-2. Configure os Secrets SSH_USER, SSH_PORT e SSH_PASS (ou SSH_KEY). A chave pública de host em deploy/known_hosts veio do cadastro SSH de psique. Se houver rotação, confirme a nova chave pelo console da VPS antes de atualizá-la.
+2. Use PROJECT_PATH=/var/www/elo.paxa.dev (valor padrão). Configure os Secrets SSH_USER, SSH_PORT e SSH_PASS (ou SSH_KEY). A chave pública de host em deploy/known_hosts veio do cadastro SSH de psique. Se houver rotação, confirme a nova chave pelo console da VPS antes de atualizá-la.
 3. Na primeira execução, o workflow tenta instalar o serviço e o virtual host com sudo sem interação, usando Certbot por webroot. Se o usuário não tiver essa permissão, execute uma vez na VPS, na raiz de um checkout revisado, substituindo o usuário e e-mail pelos reais.
 
 ```sh
 sudo env DEPLOY_USER=usuario_de_deploy ACME_EMAIL=seu-email@example.org bash deploy/setup.sh
 ```
 
-4. Para deploys normais basta permissão de escrita em /opt/elo/releases e sudo sem senha restrito a `/usr/bin/systemctl restart elo.service`. Não conceda sudo irrestrito ao robô. Revise as configurações de produção e a renovação do certificado. Alterações em deploy/elo.service ou deploy/elo.conf após a instalação exigem reaplicar setup.sh. Proteja main e o ambiente production no GitHub.
+4. Para deploys normais basta permissão de escrita em /var/www/elo.paxa.dev/releases e sudo sem senha restrito a `/usr/bin/systemctl restart elo.service`. Não conceda sudo irrestrito ao robô. Revise as configurações de produção e a renovação do certificado. Alterações em deploy/elo.service ou deploy/elo.conf após a instalação exigem reaplicar setup.sh. Proteja main e o ambiente production no GitHub.
 5. Confira `curl -fsS https://elo.paxa.dev/health` e compare version com o SHA da publicação. O script tenta voltar ao link da versão anterior em caso de falha no teste HTTPS. Não reverte o banco. Faça backup SQLite consistente antes de migrações. Diagnóstico na VPS com `sudo journalctl -u elo.service -n 60`. Acesse /admin com a chave de /var/lib/elo/admin.txt, mantendo-a fora dos logs.
 6. Revise o texto em /privacidade com o responsável pelo serviço antes da distribuição pública, incluindo identificação, canal externo de denúncias e exclusão, retenção de backups e registros do proxy. Teste acessibilidade e chamadas em aparelhos reais.
 
@@ -180,7 +180,7 @@ sudo env DEPLOY_USER=usuario_de_deploy ACME_EMAIL=seu-email@example.org bash dep
 No servidor, ative somente durante a avaliação. O comando troca as duas credenciais e apaga as conversas de demonstração anteriores.
 
 ```sh
-cd /opt/elo/releases/current
+cd /var/www/elo.paxa.dev/releases/current
 sudo -u elo env DATA=/var/lib/elo /usr/bin/node server.js revisao ativar
 ```
 

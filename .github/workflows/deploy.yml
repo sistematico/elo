@@ -36,12 +36,15 @@ jobs:
       - name: Publicar em psique
         env:
           SSH_USER: ${{ secrets.SSH_USER }}
+          PROJECT_PATH: ${{ secrets.PROJECT_PATH || vars.PROJECT_PATH || '/var/www/elo.paxa.dev' }}
           SSH_KEY: ${{ secrets.SSH_KEY }}
+          SUDO_PASS: ${{ secrets.SUDO_PASS }}
           SSHPASS: ${{ secrets.SSH_PASS }}
           SSH_PORT: ${{ secrets.SSH_PORT || '2200' }}
         run: |
           set -euo pipefail
           : "${SSH_USER:?Configure SSH_USER}"
+          [[ "$PROJECT_PATH" == /var/www/elo.paxa.dev ]] || { echo "Confira PROJECT_PATH"; exit 1; }
           client=(ssh -o HostKeyAlias=psique -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$PWD/deploy/known_hosts" -o ConnectTimeout=10 -p "$SSH_PORT")
           if [[ -n "$SSH_KEY" ]]; then
             umask 077
@@ -53,14 +56,16 @@ jobs:
             client=(sshpass -e "${client[@]}")
           fi
           host="$SSH_USER@23.94.50.176"
-          if ! "${client[@]}" "$host" 'test -f /etc/systemd/system/elo.service && test -d /opt/elo/releases && test -f /etc/nginx/conf.d/elo.paxa.dev.conf && grep -q ssl_certificate /etc/nginx/conf.d/elo.paxa.dev.conf'; then
-            tar czf - deploy/setup.sh deploy/elo.service deploy/elo.conf | "${client[@]}" "$host" 'set -eu
+          "${client[@]}" "$host" '/usr/bin/node --version || echo "Node indisponível em /usr/bin"; command -v certbot || echo "Certbot ausente"; test ! -e /etc/nginx/conf.d/elo.paxa.dev.conf || echo "Virtual host existente" '
+          if ! "${client[@]}" "$host" 'test -f /etc/systemd/system/elo.service && test -d /var/www/elo.paxa.dev/releases && test -f /etc/nginx/conf.d/elo.paxa.dev.conf && grep -q ssl_certificate /etc/nginx/conf.d/elo.paxa.dev.conf'; then
+            { printf '%s\n' "$SUDO_PASS"; tar czf - deploy/setup.sh deploy/elo.service deploy/elo.conf; } | "${client[@]}" "$host" 'set -eu
+              IFS= read -r password
               staging=$(mktemp -d)
               tar xzf - -C "$staging"
-              sudo -n env DEPLOY_USER="$(id -un)" bash "$staging/deploy/setup.sh"
+              printf "%s\n" "$password" | sudo -S -p "" env DEPLOY_USER="$(id -un)" bash "$staging/deploy/setup.sh"
               rm -r "$staging"'
           fi
-          tar czf - package.json server.js public | "${client[@]}" "$SSH_USER@23.94.50.176" "bash -c '$(cat deploy/activate.sh)' -- $GITHUB_SHA"
+          { printf '%s\n' "$SUDO_PASS"; tar czf - package.json server.js public; } | "${client[@]}" "$SSH_USER@23.94.50.176" "bash -c '$(cat deploy/activate.sh)' -- $GITHUB_SHA $PROJECT_PATH"
   android:
     runs-on: ubuntu-latest
     steps:
@@ -75,3 +80,17 @@ jobs:
         with:
           gradle-version: '8.11.1'
       - run: gradle -p android assembleDebug
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Compilar para o simulador sem assinatura
+        working-directory: ios
+        run: |
+          command -v xcodegen || brew install xcodegen
+          xcodegen generate
+          xcodebuild -project Elo.xcodeproj -scheme Elo -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
