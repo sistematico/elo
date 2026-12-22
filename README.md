@@ -196,3 +196,47 @@ Abra /var/lib/elo/review.txt de forma privada na VPS. Cada linha corresponde a u
 ```sh
 sudo -u elo env DATA=/var/lib/elo /usr/bin/node server.js revisao desativar
 ```
+
+## Instalar o Elo por APK sem publicar no Google Play
+
+### Baixar pelo GitHub
+
+1. Abra [Actions → Elo web](https://github.com/sistematico/elo/actions/workflows/deploy.yml) e escolha uma execução da main com o job **android** aprovado. A compilação Android é independente do deploy web. Para gerar outra, use **Run workflow**.
+2. No resumo da execução, abra **Artifacts → Elo-Android**. Entre no GitHub se solicitado. Extraia o ZIP. O artefato fica disponível por até 30 dias.
+3. Use **Elo.apk** para distribuir à família. Ele só aparece quando a chave permanente está configurada. **Elo-teste.apk** é uma prévia separada (`br.familia.elo.teste`) com assinatura temporária do servidor de compilação. Para instalar uma nova prévia, pode ser necessário desinstalar a anterior, perder a sessão e pedir outro convite. Não use a prévia para distribuição contínua.
+4. No Android 8 ou superior, abra o APK em Arquivos. Se solicitado, abra Configurações → Instalar apps desconhecidos e habilite **Permitir desta fonte** apenas para o aplicativo que abriu o arquivo. Volte, toque em **Instalar** e depois revogue essa autorização. Mantenha o Play Protect ativo. Abra o Elo e cole seu convite. O servidor https://elo.paxa.dev precisa estar acessível para conversar.
+5. Instale somente arquivos de origem confiável. Compare o SHA-256 do arquivo com o valor publicado na etapa de verificação da execução confiável. No Linux, na pasta extraída, execute `sha256sum -c SHA256SUMS`.
+
+No Brasil, em aparelhos certificados, a verificação de desenvolvedores do Android pode restringir instalações de pacotes sem registro. Para simplificar a instalação dos familiares, registre o pacote e o certificado da chave permanente no Android Developer Console ou Play Console. Isso não exige publicar o app na loja. Consulte a [verificação do Android](https://developer.android.com/blog/posts/android-developer-verification-building-a-safer-ecosystem-together?hl=pt-BR) e as [instruções de instalação](https://support.google.com/android/answer/9457058?hl=pt-BR).
+
+### Assinatura permanente e geração local
+
+Se já existe uma chave de assinatura para esse aplicativo, reutilize-a. Para a primeira distribuição, com JDK 17, SDK Android 36 e Gradle 8.11.1, crie a chave uma única vez fora do repositório. No exemplo, use a mesma senha para o arquivo e a chave.
+
+```bash
+install -d -m 700 "$HOME/.config/elo"
+export ELO_KEYSTORE="$HOME/.config/elo/elo.jks"
+keytool -genkeypair -keystore "$ELO_KEYSTORE" -storetype JKS -alias elo -keyalg RSA -keysize 3072 -validity 10000
+chmod 600 "$ELO_KEYSTORE"
+```
+
+Guarde uma cópia segura da chave e da senha. Na raiz do projeto, para cada versão, execute no Bash
+
+```bash
+export ELO_KEYSTORE="$HOME/.config/elo/elo.jks"
+read -rsp 'Senha da chave: ' ELO_STORE_PASSWORD
+export ELO_STORE_PASSWORD
+gradle --no-daemon -p android assembleRelease
+unset ELO_STORE_PASSWORD
+```
+
+Envie o arquivo `android/app/build/outputs/apk/release/app-release.apk`. Para uma prévia local, use `gradle -p android assemblePreview` e abra `android/app/build/outputs/apk/preview/app-preview.apk`. Com um aparelho de teste conectado e autorizado por USB, também é possível executar `adb install -r caminho/do/arquivo.apk`.
+
+Para automatizar a assinatura com GitHub CLI autenticado, rode na raiz do repositório. Os dois comandos com `gh` salvam os Secrets do Actions. Nunca publique o arquivo de chave, sua codificação Base64 ou a senha.
+
+```bash
+base64 < "$HOME/.config/elo/elo.jks" | tr -d '\n' | gh secret set ELO_KEYSTORE_BASE64
+gh secret set ELO_STORE_PASSWORD
+```
+
+Se o alias for diferente de `elo` ou a senha da chave diferir da senha do arquivo, defina também `ELO_KEY_ALIAS` ou `ELO_KEY_PASSWORD`. Execute o workflow novamente. Para atualizar sem apagar dados, mantenha o mesmo applicationId e certificado e aumente versionCode em android/app/build.gradle. Se o Google Play assinar com outra chave, as duas distribuições não poderão atualizar uma à outra diretamente.

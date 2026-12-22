@@ -9,4 +9,28 @@ android {
         versionCode 1
         versionName '0.1'
     }
+
+    def keyPath = System.getenv('ELO_KEYSTORE')
+    signingConfigs {
+        if (keyPath) {
+            direct {
+                storeFile file(keyPath)
+                storePassword System.getenv('ELO_STORE_PASSWORD')
+                keyAlias System.getenv('ELO_KEY_ALIAS') ?: 'elo'
+                keyPassword System.getenv('ELO_KEY_PASSWORD') ?: storePassword
+            }
+        }
+    }
+    buildTypes {
+        preview {
+            initWith release
+            applicationIdSuffix '.teste'
+            versionNameSuffix '-teste'
+            signingConfig signingConfigs.debug
+            debuggable false
+        }
+        release {
+            if (keyPath) signingConfig signingConfigs.direct
+        }
+    }
 }

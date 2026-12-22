@@ -10,3 +10,8 @@ local.properties
 DerivedData/
 *.jks
 *.keystore
+
+*.apk
+*.aab
+*.p12
+*.pfx
