@@ -1,8 +1,8 @@
 import http from 'node:http'
 import https from 'node:https'
 import { DatabaseSync } from 'node:sqlite'
-import { randomBytes, createHash } from 'node:crypto'
-import { mkdirSync, readFileSync } from 'node:fs'
+import { randomBytes, createHash, timingSafeEqual } from 'node:crypto'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 
 const { PORT=3000, CERT, KEY, DATA='data' } = process.env
 mkdirSync(DATA,{recursive:true,mode:0o700})
@@ -27,7 +27,13 @@ if(command){
  if(result)console.log('/#'+result)
  process.exit()
 }
-const files={'/small.png':['small.png','image/png'],'/':['index.html','text/html'],'/app.js':['client.js','text/javascript'],'/style.css':['style.css','text/css'],'/manifest.webmanifest':['manifest.webmanifest','application/manifest+json'],'/icon.png':['icon.png','image/png']}
+const adminPath=DATA+'/admin.txt'
+try{
+ writeFileSync(adminPath,token()+'\n',{flag:'wx',mode:0o600})
+}catch(error){if(error.code!=='EEXIST')throw error}
+const adminKey=readFileSync(adminPath,'utf8').trim()
+if(!/^[a-f0-9]{48}$/.test(adminKey))throw Error('Chave administrativa inválida')
+const files={'/admin':['admin.html','text/html'],'/admin.js':['admin.js','text/javascript'],'/small.png':['small.png','image/png'],'/':['index.html','text/html'],'/app.js':['client.js','text/javascript'],'/style.css':['style.css','text/css'],'/manifest.webmanifest':['manifest.webmanifest','application/manifest+json'],'/icon.png':['icon.png','image/png']}
 const calls=['offer','answer','ice','end']
 const limits=new Map()
 setInterval(()=>{
@@ -46,20 +52,30 @@ export async function handle(req,res){
    return res.end(readFileSync('public/'+file))
   }
   if(req.method!=='POST'||req.headers['content-type']!=='application/json'||req.headers.origin!==(CERT?'https':'http')+'://'+req.headers.host) return reply(null,403)
-  const key=req.url==='/login'?req.socket.remoteAddress:'user:'+hash(req.headers.cookie||'')
+  const admin=req.url==='/admin'
+  const key=admin||req.url==='/login'?req.socket.remoteAddress:'user:'+hash(req.headers.cookie||'')
   limits.set(key,(limits.get(key)||0)+1)
   if(limits.get(key)>(req.url==='/login'?30:300))return reply(null,429)
   const session=req.headers.cookie?.match(/(?:^|; )elo=([a-f0-9]{48})/)?.[1]
   const user=sql('SELECT id,name FROM people WHERE session=?').get(hash(session||''))
-  if(!user && req.url!=='/login')return reply(null,401)
+  if(!admin && !user && req.url!=='/login')return reply(null,401)
   const parts=[]
   let size=0
   for await(const chunk of req){
-   if((size+=chunk.length)>4200000)return reply(null,413)
+   if((size+=chunk.length)>(admin?1024:4200000))return reply(null,413)
    parts.push(chunk)
   }
-  const {code,to,kind,body,after=0}=JSON.parse(Buffer.concat(parts))
+  const {code,to,kind,body,after=0,password,name,action}=JSON.parse(Buffer.concat(parts))
   const now=Date.now()
+  if(admin){
+   if(typeof password!=='string'||!timingSafeEqual(Buffer.from(hash(password)),Buffer.from(hash(adminKey))))return reply(null,403)
+   let invite
+   if(action==='invite'&&typeof name==='string'&&name.trim()&&name.length<=40)invite=cli('convidar',name)
+   else if(action==='remove'&&Number.isSafeInteger(to))cli('remover',to)
+   else if(action!=='list')return reply(null,400)
+   const people=sql('SELECT id,name,session IS NOT NULL AS active,expires FROM people WHERE session IS NOT NULL OR invite IS NOT NULL ORDER BY id DESC').all()
+   return reply({invite,people})
+  }
   if(req.url==='/login'){
    const secret=token()
    if(!sql('UPDATE people SET session=?,invite=NULL WHERE invite=? AND expires>?').run(hash(secret),hash(code),now).changes)return reply(null,401)

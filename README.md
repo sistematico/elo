@@ -2,7 +2,7 @@
 
 O Elo é um aplicativo de comunicação familiar pensado para pessoas idosas, com botões grandes e alto contraste. Cada família usa seu próprio servidor.
 
-**Esta versão é um protótipo web instalável no iPhone, no Android e no computador.** Ainda não há aplicativos nativos publicados nas lojas.
+**Esta versão é um protótipo web instalável no iPhone, no Android e no computador.** Os projetos Android e iOS usam a interface web dentro de aplicativos próprios. Ainda não há versões publicadas nas lojas.
 
 ## Recursos implementados
 
@@ -24,6 +24,18 @@ npm start
 ```
 
 Mantenha o terminal aberto e acesse http://127.0.0.1:3000 no mesmo computador. Para usar o celular, siga a seção [Celulares e rede](#celulares-e-rede).
+
+## Gerar convites pelo navegador
+
+1. Após iniciar ou reiniciar o servidor atualizado, abra [Administrar convites](http://127.0.0.1:3000/admin) no computador do servidor. Em uma instalação HTTPS, acrescente `/admin` ao endereço do Elo.
+2. Abra `data/admin.txt` na pasta do projeto com um editor de texto. Se definiu DATA, procure o arquivo nessa pasta. O servidor cria a chave no primeiro início. Cole a chave no painel e toque em **Entrar**.
+3. Escreva o nome da pessoa e toque em **Gerar convite**. Copie o link antes de gerar o próximo. Para celulares, use o painel no endereço HTTPS acessível aos aparelhos. Um link de 127.0.0.1 só funciona no próprio computador.
+4. Compartilhe somente o convite individual. No aplicativo, cole o link inteiro no campo de convite. Para entrar você mesmo, gere um convite com seu nome.
+5. Use **Cancelar convite** ou **Remover acesso** conforme necessário. Ao terminar, toque em **Sair da administração**.
+
+A chave administrativa permite criar e remover acessos. Nunca a envie aos familiares. Para trocá-la, pare o servidor, remova apenas o arquivo admin.txt e reinicie. A troca não invalida convites ou sessões existentes.
+
+### Alternativa pelo terminal
 
 Em outro terminal, crie os primeiros convites e confira a lista de participantes.
 
@@ -52,6 +64,15 @@ Acesse https://elo.exemplo.org:8443 substituindo pelo seu domínio. No iPhone us
 - Para acesso remoto, use VPN familiar com acesso ao mesmo servidor e endereço. Não exponha este protótipo diretamente à internet. Duas instalações independentes não sincronizam.
 - Para chamadas, mantenha o Elo aberto nos dois aparelhos e permita microfone e câmera. WebRTC direto depende de rota entre os aparelhos. Redes diferentes podem exigir TURN, ainda ausente. Não há notificações em segundo plano, Bluetooth ou comunicação sem servidor.
 - O servidor armazena texto e áudio em SQLite em data/ sem criptografia de ponta a ponta. Proteja o disco, as cópias de segurança e a conta do administrador. Não use para emergências ou conteúdo sensível.
+
+## Aplicativos Android e iOS
+
+Os dois clientes carregam a interface do servidor em WebView e mantêm a sessão por cookie. Antes de compilar, substitua `https://elo.example.invalid` pelo endereço HTTPS confiável da família, sem caminho, nos arquivos abaixo. A origem é fixa para impedir navegação para outros sites dentro do aplicativo. A mudança de servidor exige recompilação. Não coloque chaves ou convites no código.
+
+- **Android** — Edite `android/app/src/main/java/br/familia/elo/MainActivity.java`. Abra a pasta android no Android Studio com SDK 35, JDK 17 e Gradle 8.9 instalado localmente (sem wrapper no repositório). Selecione um dispositivo com Android 8 ou superior e execute Run. Para gerar um APK de teste pelo terminal, use `cd android && gradle assembleDebug`.
+- **iOS** — Edite `ios/Elo/Elo.swift`. Em um Mac com Xcode e XcodeGen instalados, execute `cd ios && xcodegen generate && open Elo.xcodeproj`. Em Signing & Capabilities, selecione sua equipe e um identificador disponível. Execute no iPhone com iOS 16 ou superior.
+
+Use um convite por instalação. Abra o app e cole o convite manualmente. Links externos abrem no navegador. Verifique as permissões de câmera, microfone e rede local, além da persistência da sessão após fechar e reabrir. Os projetos ainda não foram compilados ou assinados neste ambiente.
 
 ## Validação e próximos passos
 

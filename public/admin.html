@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Convites • Elo</title><link rel="stylesheet" href="/style.css">
+<main><header><img src="/icon.png" width="48" alt="">Elo <small>Administração</small></header>
+<section><a href="/">‹ Voltar ao Elo</a>
+<h1>Convites da família</h1>
+<div role="alert" id="notice"></div>
+<div id="access">
+<p>No computador do servidor, abra o arquivo <strong>data/admin.txt</strong> na pasta do Elo. Cole a chave abaixo. Guarde essa chave só para você.</p>
+<form id="unlock"><input type="password" id="password" required aria-label="Chave administrativa" placeholder="Chave"><button>Entrar</button></form>
+</div>
+<div hidden id="panel">
+<form id="create"><input id="name" aria-label="Nome do familiar" maxlength="40" required placeholder="Nome do familiar"><button>Gerar convite</button></form>
+<div hidden id="result"><p id="instructions"></p>
+<input id="link" readonly aria-label="Convite gerado"><button id="copy">Copiar link</button></div>
+<h2>Pessoas e convites</h2><div id="people"></div>
+<button id="lock">Sair da administração</button></div>
+</section></main><script type="module" src="/admin.js"></script></html>

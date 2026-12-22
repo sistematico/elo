@@ -29,3 +29,9 @@ dialog::backdrop{background:#00332ecc}
 #end,#cancel{background:#a72534}
 #notice:not(:empty){background:#ffe2ab;padding:10px}
 #faces{overflow:auto;max-height:130px}
+a{color:#00594d}
+#create{flex-wrap:wrap}
+#create input{flex-basis:200px}
+#link{width:100%;margin-bottom:8px}
+#people button{margin-top:8px;background:#962d38}
+#people article{width:100%;max-width:100%}
