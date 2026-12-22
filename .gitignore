@@ -15,3 +15,5 @@ DerivedData/
 *.aab
 *.p12
 *.pfx
+
+node_modules/

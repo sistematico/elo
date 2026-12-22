@@ -39,6 +39,7 @@ async function request(action,extra={}){
     (['127.0.0.1','localhost'].includes(location.hostname)?' Este link só abre neste computador. Para celulares, use o endereço HTTPS da família.':'')
    $('name').value=''
    $('copy').textContent='Copiar link'
+   $('result').scrollIntoView({block:'nearest'})
   }
   $('people').replaceChildren()
   for(const p of people){
@@ -47,6 +48,13 @@ async function request(action,extra={}){
    const button=document.createElement('button')
    button.textContent=p.active?'Remover acesso':'Cancelar convite'
    button.onclick=()=>{if(confirm(button.textContent+' de '+p.name+'?'))request('remove',{to:p.id})}
+   if(p.active){
+    const relink=document.createElement('button')
+    relink.className='relink'
+    relink.textContent='Vincular aparelho'
+    relink.onclick=()=>{if(confirm('Gerar novo acesso de '+p.name+'? O acesso anterior será encerrado quando o convite for usado, mas as conversas serão preservadas.'))request('relink',{to:p.id,name:p.name})}
+    row.append(relink)
+   }
    if(p.active||p.pending)row.append(button)
    const erase=document.createElement("button")
    erase.textContent="Excluir dados"

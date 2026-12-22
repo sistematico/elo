@@ -3,7 +3,8 @@ const show=(id,yes)=>$(id).hidden=!yes
 const note=s=>$('notice').textContent=s
 const make=(tag,s='')=>Object.assign(document.createElement(tag),{textContent:s})
 let me,people=[],peer,after=0,recording,call
-const historyItems=[],unread=new Set()
+const historyItems=[]
+let pushKey,reg,subscription,pushReady=false,registered=false,readPending=false,lastRead=new Map()
 const person=id=>people.find(p=>p.id===id)
 async function api(path,data){
  const r=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
@@ -19,13 +20,70 @@ async function send(to,kind,body){
  try{return await api('send',{to,kind,body})}
  catch{note('Não foi enviado. Confira sua conexão.')}
 }
+function badge(){
+ const count=people.reduce((sum,p)=>sum+(p.unread||0),0)
+ document.title=count?'('+count+') Elo • Minha família':'Elo • Minha família'
+ if('setAppBadge' in navigator){
+  const result=count?navigator.setAppBadge(count):navigator.clearAppBadge()
+  result?.catch(()=>{})
+ }
+}
+async function markRead(){
+ if(!peer||document.hidden||readPending)return
+ const id=peer,last=historyItems.reduce((n,m)=>m.sender===id?Math.max(n,m.id):n,0)
+ if(last<=(lastRead.get(id)||0))return
+ readPending=true
+ try{if(await api('read',{to:id,through:last}))lastRead.set(id,last)}catch{}
+ finally{readPending=false}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)markRead()})
+const decodeKey=value=>Uint8Array.from(atob(value.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(value.length/4)*4,'=')),c=>c.charCodeAt(0))
+function pushLabel(){
+ const button=$('notifications')
+ button.textContent=registered?'Desativar notificações':'Ativar notificações'
+ button.disabled=!pushReady
+}
+async function setupPush(){
+ if(!pushKey||pushReady||!window.isSecureContext||!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return
+ try{
+  reg=await navigator.serviceWorker.ready
+  subscription=await reg.pushManager.getSubscription()
+  pushReady=true
+  show('notifications',true)
+  if(subscription&&Notification.permission==='granted'){
+   registered=Boolean(await api('push/subscribe',{subscription:subscription.toJSON()}))
+  }
+  pushLabel()
+ }catch{}
+}
+$('notifications').onclick=async()=>{
+ if(!pushReady)return
+ const button=$('notifications')
+ button.disabled=true
+ try{
+  if(registered&&subscription){
+   await api('push/unsubscribe',{endpoint:subscription.endpoint})
+   await subscription.unsubscribe()
+   subscription=null
+   registered=false
+   note('Notificações desativadas.')
+  }else{
+   if(Notification.permission==='denied'){note('Autorize as notificações nos Ajustes do aparelho.');return}
+   // A assinatura deve ser solicitada diretamente pelo gesto, inclusive no iPhone.
+   subscription=subscription||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodeKey(pushKey)})
+   registered=Boolean(await api('push/subscribe',{subscription:subscription.toJSON()}))
+   note(registered?'Notificações ativadas.':'Não foi possível ativar as notificações.')
+  }
+ }catch{note('Não foi possível ativar as notificações. No iPhone, instale e abra o Elo pela tela inicial e confira a permissão.')}
+ finally{pushLabel()}
+}
 function list(){
  const box=$('list')
  box.replaceChildren()
  if(!people.length)box.textContent='Quando outra pessoa entrar, ela aparecerá aqui.'
  for(const p of people){
   const btn=make('button')
-  btn.append(make('b',p.name[0].toUpperCase()),p.name,make('small',unread.has(p.id)?'💌 Nova mensagem':p.online?'● Online':'Offline'))
+  btn.append(make('b',p.name[0].toUpperCase()),p.name,make('small',p.unread?(p.unread===1?'💌 Nova mensagem':p.unread+' novas mensagens'):p.online?'● Online':'Offline'))
   btn.onclick=()=>chat(p.id)
   box.append(btn)
  }
@@ -49,9 +107,9 @@ function chat(id){
  $('msg').value=''
  $('history').replaceChildren()
  if(!id)return list()
- unread.delete(id)
  $('name').textContent=person(id).name
  historyItems.filter(m=>m.sender===id||m.recipient===id).forEach(display)
+ markRead()
 }
 $('back').onclick=()=>chat()
 $('compose').onsubmit=async e=>{
@@ -170,6 +228,7 @@ async function sync(){
   if(!result)return
   const changed=!me||JSON.stringify(people)!==JSON.stringify(result.people)
   me=result.user
+  if(!pushKey&&result.pushKey){pushKey=result.pushKey;setupPush()}
   show("delete",me.family!=="@review")
   show("block",me.family!=="@review")
   $('me').textContent=me.name
@@ -178,6 +237,7 @@ async function sync(){
    if(peer&&!person(peer))chat()
    if(call&&!person(call.id))end(false)
    list()
+   badge()
   }
   show('welcome',false)
   show('family',!peer)
@@ -188,9 +248,10 @@ async function sync(){
    if(['text','audio'].includes(m.kind)){
     historyItems.push(m)
     if(peer===m.sender||peer===m.recipient)display(m)
-    else if(m.sender!==me.id){unread.add(m.sender);list()}
+
    }else try{await receive(m)}catch{note('Falha na chamada.')}
   }
+  markRead()
   if(result.events.length===10)delay=50
  }catch{note('Reconectando… Confira a rede. As conversas precisam do servidor do Elo.')}
  setTimeout(sync,delay)

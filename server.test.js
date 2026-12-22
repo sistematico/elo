@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {mkdtempSync,rmSync,readFileSync} from 'node:fs'
+import webpush from 'web-push'
+import {createECDH, randomBytes} from 'node:crypto'
 test('convites, privacidade e revogação',async t=>{
  const env={...process.env,DATA:mkdtempSync('/tmp/elo-'),PORT:'3978',CERT:''}
  Object.assign(process.env,env,{ELO_TEST:"1"})
@@ -16,6 +18,15 @@ test('convites, privacidade e revogação',async t=>{
   return res.headers.get('set-cookie').split(';')[0]
  }
  const a=await join('Ana'),b=await join('Bia'),c=await join('Carlos')
+ const pushes=[]
+ const originalPush=webpush.sendNotification
+ webpush.sendNotification=async (sub,payload,options)=>{pushes.push({sub,payload:JSON.parse(payload),options});return {statusCode:201}}
+ t.after(()=>{webpush.sendNotification=originalPush})
+ const ecdh=createECDH('prime256v1');ecdh.generateKeys()
+ const subscription={endpoint:'https://fcm.googleapis.com/fcm/send/test',keys:{p256dh:ecdh.getPublicKey().toString('base64url'),auth:randomBytes(16).toString('base64url')}}
+ assert.equal((await post('push/subscribe',{subscription})).status,401)
+ assert.equal((await post('push/subscribe',{subscription:{...subscription,endpoint:'https://127.0.0.1/push'}},b)).status,400)
+ assert.equal((await post('push/subscribe',{subscription},b)).status,200)
  assert.match(await (await simulate('/',{},'','GET')).text(),/href="\/admin"/)
  assert.doesNotMatch(await (await simulate('/admin',{},'','GET')).text(),/admin\.txt/i)
  assert.equal((await post('admin',{action:'list',password:'antiga'},a)).status,403)
@@ -34,6 +45,16 @@ test('convites, privacidade e revogação',async t=>{
  await admin({action:"remove",to:pending.people[0].id})
  assert.equal((await post("login",{code:pending.invite})).status,401)
  assert.equal((await post('send',{to:2,kind:'text',body:'Oi'},a)).status,200)
+ assert.equal(pushes.length,1)
+ assert.deepEqual(pushes[0].payload,{badge:1})
+ assert.equal(pushes[0].sub.endpoint,subscription.endpoint)
+ const state=await (await post('sync',{},b)).json()
+ assert.equal(state.people.find(p=>p.name==='Ana').unread,1)
+ assert.ok(state.pushKey)
+ assert.equal((await post('read',{to:1,through:state.events[0].id},b)).status,200)
+ assert.equal((await (await post('sync',{},b)).json()).people.find(p=>p.name==='Ana').unread,0)
+ assert.equal((await post('push/unsubscribe',{endpoint:subscription.endpoint},c)).status,200)
+ assert.equal((await post('push/unsubscribe',{endpoint:subscription.endpoint},b)).status,200)
  for(const [cookie,count] of [[b,1],[c,0]])assert.equal((await (await post('sync',{},cookie)).json()).events.length,count)
  const outside=cli("convidar","Outra","Outra família")
  const login=async code=>(await post("login",{code})).headers.get("set-cookie").split(";")[0]
@@ -58,6 +79,11 @@ test('convites, privacidade e revogação',async t=>{
  assert.deepEqual((await sync(b)).events,[])
  assert.equal((await post("delete",{},b)).status,200)
  assert.equal((await post("sync",{},b)).status,401)
+ const moved=await admin({action:'relink',to:1})
+ assert.ok(moved.invite)
+ const newAna=await login(moved.invite)
+ assert.equal((await post('sync',{},a)).status,401)
+ assert.equal((await sync(newAna)).user.id,1)
  await admin({action:'remove',to:1})
  const password=cli('admin-inicializar')
  assert.throws(()=>cli('admin-inicializar'))
