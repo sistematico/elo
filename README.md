@@ -83,3 +83,77 @@ Os testes automatizados passaram com um banco SQLite temporário. Eles verificam
 Em dois aparelhos, confirme envio nos dois sentidos, emojis, gravação e cancelamento, reprodução cruzada, atender, recusar, desligar e reconectar após perder o Wi-Fi. Repita com leitor de tela e fonte ampliada.
 
 Antes de produção, priorize revisão de segurança, criptografia ponta a ponta com biblioteca auditada, paginação do histórico, limites de armazenamento e testes com idosos. Depois, vinculação de vários dispositivos, TURN autenticado, notificações e distribuição móvel. Avalie Bluetooth em um protótipo nativo separado.
+
+## Publicação na App Store e no Google Play
+
+Guia revisado em dezembro de 2026. Confira os requisitos oficiais antes de cada envio. Os comandos de desenvolvimento acima permitem testar o protótipo. Para distribuir uma versão pública, siga primeiro a preparação comum e depois o roteiro da loja desejada.
+
+### Preparação comum às duas lojas
+
+**O Elo ainda não está pronto para envio.** Resolva estes pontos antes de solicitar revisão.
+
+1. **Separe as famílias.** Hoje cada instalação do servidor atende uma família e cada aplicativo aponta para um endereço fixo. Para uma distribuição pública a várias famílias, implemente isolamento de famílias no servidor ou uma forma segura de selecionar a instalação. Teste que uma família não consegue ver nomes, mensagens nem chamadas da outra. Se o objetivo for avaliar o app apenas com parentes, comece pelo TestFlight ou pelo teste interno do Google Play.
+2. **Prepare o servidor.** Depois da revisão de segurança, configure o endereço HTTPS definitivo nos dois clientes conforme a seção de aplicativos. Verifique o certificado, a disponibilidade fora do Wi-Fi de casa e a recuperação após queda de conexão. Proteja o painel administrativo. Não exponha o protótipo atual diretamente à internet.
+3. **Viabilize a revisão.** Crie um ambiente de demonstração isolado, acessível pela versão enviada, com dados fictícios e dois perfis para testar conversas e chamadas. Implemente acesso reutilizável para os revisores. O convite atual vence em 15 minutos e só funciona uma vez. Teste o acesso após reinstalar, em outra rede, sem depender de uma pessoa enviando códigos. Informe as credenciais somente nos campos privados das lojas. Nunca forneça a chave administrativa nem acesso à família real. Consulte as [regras de acesso do Google](https://support.google.com/googleplay/android-developer/answer/15748846) e as [diretrizes da Apple](https://developer.apple.com/app-store/review/guidelines/).
+4. **Revise segurança e privacidade.** Publique páginas HTTPS de suporte e política de privacidade acessíveis sem login. Inclua o link da política no app. Documente quem opera o servidor, quais dados recebe, finalidade, retenção, compartilhamento, proteção e exclusão. Considere nomes, identificadores, textos, áudios e registros do servidor. Diferencie as chamadas diretas dos recados armazenados. Não anuncie criptografia de ponta a ponta para as mensagens. Revogar acesso mantém registros no banco. Implemente os fluxos de exclusão de conta e dados aplicáveis, inclusive solicitação no app e página externa para o Google. Revise também bloqueio, denúncia e tratamento de abuso em mensagens.
+5. **Confira a experiência móvel.** A interface atual depende de WebView. A Apple pode recusar um aplicativo que apenas reproduz um site pela diretriz 4.2. Avalie o valor específico para celular, como atendimento de chamadas integrado ao sistema e recursos de acessibilidade. Teste em aparelhos reais com VoiceOver, TalkBack, fonte ampliada, câmera e microfone permitidos e negados. Verifique chamadas entre redes diferentes, perda de Wi-Fi e retorno ao app. Não prometa atendimento em segundo plano enquanto esse recurso estiver ausente.
+6. **Prepare a ficha.** Verifique a disponibilidade do nome Elo. Separe ícone, descrição curta e completa, contato de suporte e capturas reais com familiares fictícios. Mostre entrada por convite, contatos, conversa e chamada. Use os tamanhos solicitados por cada console. Informe que o serviço requer convite e servidor configurado.
+
+### Apple App Store — iPhone e iPad
+
+#### 1. Conta, assinatura e identificação
+
+1. Em um Mac, instale Xcode e XcodeGen. A Apple exige Xcode 26 ou superior com SDK do iOS 26 ou superior para envios desde 28 de abril de 2026. O SDK de compilação pode coexistir com o mínimo de instalação iOS 16 do Elo. Confira os [requisitos de envio](https://developer.apple.com/support/upcoming-requirements/).
+2. Inscreva-se no [Apple Developer Program](https://developer.apple.com/programs/enroll/), conclua a verificação, aceite os contratos e mantenha a associação ativa. Adicione a conta em Xcode → Settings → Accounts.
+3. Em `ios/project.yml`, escolha um `PRODUCT_BUNDLE_IDENTIFIER` exclusivo da equipe. O valor inicial é `br.familia.elo`. Defina `MARKETING_VERSION` para a versão pública, por exemplo `"1.0"`, e `CURRENT_PROJECT_VERSION` para o número da compilação, por exemplo `1`. Guarde alterações permanentes no YAML, pois o XcodeGen recria o projeto.
+4. Na raiz do repositório, execute
+
+```sh
+cd ios
+xcodegen generate
+open Elo.xcodeproj
+```
+
+5. Selecione o alvo Elo → Signing & Capabilities → Automatically manage signing. Escolha a equipe responsável e confirme que o identificador está registrado em [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list). Resolva erros de assinatura antes de continuar.
+6. Confira o ícone em Assets, as justificativas de câmera, microfone e rede local e as famílias de dispositivos suportadas. Se incluir iPad, teste também nesse formato. Conecte um aparelho, selecione-o como destino e execute Product → Run.
+
+#### 2. Cadastro, envio e TestFlight
+
+1. Entre no [App Store Connect](https://appstoreconnect.apple.com/), abra Apps → + → New App. Escolha iOS, nome disponível, idioma principal, o mesmo Bundle ID e um SKU interno único, como `elo-ios-001`. Salve.
+2. No Xcode, escolha o esquema Elo e um destino genérico de dispositivo iOS físico. Execute Product → Archive. Se a opção estiver desativada, confira se o destino é um simulador.
+3. Em Window → Organizer → Archives, escolha o arquivo recém-criado. Use Validate App, corrija os erros e depois Distribute App → App Store Connect → Upload. Revise equipe, assinatura e versão. Aguarde o processamento e confira os avisos recebidos. Veja o [guia de envio de compilações](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds/).
+4. Na aba TestFlight, selecione a compilação, responda às perguntas de conformidade de exportação conforme a criptografia realmente usada e adicione testadores internos. Para participantes externos, crie um grupo, informe o que testar e conclua a revisão beta quando solicitada. Instale pelo TestFlight e repita os testes com a versão distribuída.
+
+#### 3. Revisão e lançamento
+
+1. Em App Store Connect, complete informações do app, categoria, classificação etária, direitos sobre conteúdo, preço e países. Em App Privacy, declare as práticas reais do app, do servidor e dos serviços integrados. Verifique se alguma API exige manifesto de privacidade e justificativa.
+2. Na página da versão, adicione descrição, palavras-chave, URLs de suporte e privacidade, capturas por dispositivo exigido e a compilação processada. Em App Review Information, forneça contato, credenciais de demonstração e instruções para reproduzir uma conversa e uma chamada.
+3. Escolha lançamento manual para controlar a data. Clique em **Add for Review** e, na submissão, em **Submit for Review**. Acompanhe mensagens e responda às dúvidas da equipe. Após aprovação, use **Release This Version** quando o servidor estiver pronto. Consulte o [passo a passo de submissão da Apple](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-app/).
+
+### Google Play Store — Android
+
+#### 1. Conta e configuração do projeto
+
+1. Crie uma conta no [Google Play Console](https://play.google.com/console/), escolha o tipo pessoal ou organização, conclua o cadastro, o pagamento e as verificações solicitadas. Crie o aplicativo, defina idioma, nome, tipo aplicativo, preço e aceite as declarações aplicáveis.
+2. **Atualize a configuração Android antes de enviar.** O arquivo `android/app/build.gradle` usa `compileSdk 35` e `targetSdk 35`. Desde 31 de agosto de 2026, novos apps de celular e atualizações exigem API 36 ou superior. Confira a [política de API de destino](https://support.google.com/googleplay/android-developer/answer/11926878). Instale a plataforma necessária no SDK Manager. Atualize o Android Gradle Plugin e o Gradle para versões compatíveis com o SDK escolhido, ajuste `compileSdk` e `targetSdk`, sincronize e teste as mudanças de comportamento. Aumentar o alvo não exige automaticamente aumentar `minSdk`.
+3. Defina um `applicationId` disponível e definitivo antes do primeiro envio. Para manter o código Java atual, preserve o `namespace` se mudar apenas o identificador da loja. Defina `versionCode` como inteiro crescente e `versionName` como versão visível, por exemplo `'1.0'`.
+
+#### 2. Gerar e proteger o pacote assinado
+
+1. Abra a pasta `android` no Android Studio. Após sincronizar, escolha Build → Generate Signed Bundle / APK → Android App Bundle e selecione o módulo app.
+2. Na primeira publicação, escolha **Create new** para gerar a chave de upload. Salve o arquivo `.jks` fora do repositório. Defina alias, senhas fortes e validade suficiente. Guarde uma cópia de segurança protegida e registre o alias e as senhas no gerenciador de senhas da equipe.
+3. Selecione a variante **release**, escolha a pasta de saída e gere o arquivo `.aab`. Localize-o pela notificação do Android Studio. O APK de depuração usado durante o desenvolvimento não serve para esse envio.
+4. Na primeira versão no Play Console, configure **Play App Signing**. Na opção padrão, o Google gerencia a chave de assinatura entregue aos usuários e você assina cada pacote com a chave de upload. Confira o [guia de assinatura Android](https://developer.android.com/studio/publish/app-signing).
+
+#### 3. Ficha, testes e produção
+
+1. Complete a ficha principal com nome, descrições, ícone, imagem de destaque, capturas de tela e contato. Em Conteúdo do app, preencha política de privacidade, Segurança dos dados, anúncios, público-alvo, classificação indicativa e demais declarações solicitadas. Em Acesso ao app, informe a restrição por convite e as instruções e credenciais reutilizáveis em inglês.
+2. Em Teste interno, crie uma versão, envie o AAB, inclua notas, resolva os erros e disponibilize para uma lista de testadores. Compartilhe o link de adesão e instale pelo Google Play. Verifique o relatório de pré-lançamento e teste uma atualização sem perder a sessão.
+3. Para contas pessoais criadas após 13 de novembro de 2023, faça um **teste fechado com pelo menos 12 testadores inscritos continuamente por 14 dias**. O teste interno não substitui essa etapa. Colete feedback, registre correções e solicite acesso à produção no painel. Responda às perguntas sobre os testes e aguarde a aprovação. Veja os [requisitos de teste do Google](https://support.google.com/googleplay/android-developer/answer/14151465).
+4. Com acesso liberado, selecione países e regiões em Produção. Promova a versão testada ou crie uma versão com o AAB assinado. Confira as notas, revise os avisos e envie as alterações para análise em Visão geral da publicação. Se usar publicação gerenciada, libere as alterações aprovadas no momento desejado. Consulte o [guia de lançamento do Google Play](https://support.google.com/googleplay/android-developer/answer/9859348).
+
+### Depois da publicação
+
+- Instale pelas lojas em aparelhos limpos. Gere convites novos, confira o envio e recebimento de mensagens e faça uma chamada entre Android e iPhone. Acompanhe falhas, avaliações e solicitações de suporte.
+- Para corrigir uma compilação já enviada, aumente `CURRENT_PROJECT_VERSION` no iOS e `versionCode` no Android antes de gerar os respectivos pacotes. Para uma nova versão pública, atualize também `MARKETING_VERSION` e `versionName`. Preserve identificadores e assinatura.
+- Registre o commit de cada versão, mantenha compatibilidade do servidor com clientes antigos e repita os testes antes de atualizar a interface compartilhada.
