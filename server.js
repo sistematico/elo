@@ -1,8 +1,8 @@
 import http from 'node:http'
 import https from 'node:https'
 import { DatabaseSync } from 'node:sqlite'
-import { randomBytes, createHash, randomInt, scryptSync, timingSafeEqual, publicEncrypt, constants } from 'node:crypto'
-import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { randomBytes, createHash, randomInt, scryptSync, timingSafeEqual } from 'node:crypto'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 
 const { PORT=3000, CERT, KEY, DATA='data' } = process.env
 mkdirSync(DATA,{recursive:true,mode:0o700})
@@ -40,12 +40,6 @@ function passwordRecord(password){
 function savePassword(password,sealed=null,expires=null,initial=false){
  const [salt,verifier]=passwordRecord(password)
  return sql(`INSERT ${initial?'OR IGNORE':'OR REPLACE'} INTO admin_credentials VALUES(1,?,?,?,?)`).run(salt,verifier,sealed,expires).changes
-}
-function provisionAdmin(){
- if(origin!=='https://elo.paxa.dev'||!/^[a-f0-9]{40}$/.test(process.env.RELEASE||'')||!existsSync('deploy/admin-bootstrap.pem')||sql('SELECT 1 FROM admin_credentials').get())return
- const password=randomBytes(18).toString('base64url')
- const sealed=publicEncrypt({key:readFileSync('deploy/admin-bootstrap.pem'),padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:'sha256'},Buffer.from(password)).toString('base64')
- savePassword(password,sealed,Date.now()+86400000,true)
 }
 const [, ,command,arg]=process.argv
 export function cli(command,arg,family='Principal'){
@@ -86,7 +80,6 @@ if(command){
  if(result)console.log(command==='admin'?'Código de administração (5 minutos): '+result:command==='admin-inicializar'?'Senha inicial do admin: '+result:'/#'+result)
  process.exit()
 }
-provisionAdmin()
 const files={'/sw.js':['sw.js','text/javascript'],'/install.js':['install.js','text/javascript'],'/privacidade':['privacy.html','text/html'],'/admin':['admin.html','text/html'],'/admin.js':['admin.js','text/javascript'],'/small.png':['small.png','image/png'],'/':['index.html','text/html'],'/app.js':['client.js','text/javascript'],'/style.css':['style.css','text/css'],'/manifest.webmanifest':['manifest.webmanifest','application/manifest+json'],'/icon.png':['icon.png','image/png']}
 const calls=['offer','answer','ice','end']
 const limits=new Map(),passwordAttempts=new Map()
@@ -103,7 +96,7 @@ export async function handle(req,res){
  res.setHeader('X-Content-Type-Options','nosniff')
  const reply=(v,status=200)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(v))}
  try{
-  if(req.method==='GET' && req.url==='/health'){sql('SELECT 1 FROM people LIMIT 1').get();const bootstrap=sql('SELECT sealed FROM admin_credentials WHERE expires>?').get(Date.now())?.sealed;return reply({ok:true,version:process.env.RELEASE||'local',...(bootstrap?{adminBootstrap:bootstrap}:{})})}
+  if(req.method==='GET' && req.url==='/health'){sql('SELECT 1 FROM people LIMIT 1').get();return reply({ok:true,version:process.env.RELEASE||'local'})}
   if(req.method==='GET' && Object.hasOwn(files,req.url)){
    const [file,mime]=files[req.url]
    res.setHeader('Content-Type',mime)
