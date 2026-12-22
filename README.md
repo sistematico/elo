@@ -1,14 +1,36 @@
 # Elo
 
-Mensagens privadas entre familiares, com uma instalação por família. Aplicativo web instalável para iPhone, Android e computador. Protótipo para avaliação, sem publicação nas lojas.
+O Elo é um aplicativo de comunicação familiar pensado para pessoas idosas, com botões grandes e alto contraste. Cada família usa seu próprio servidor.
+
+**Esta versão é um protótipo web instalável no iPhone, no Android e no computador.** Ainda não há aplicativos nativos publicados nas lojas.
+
+## Recursos implementados
+
+- Mensagens de texto e emojis em conversas individuais.
+- Gravação e reprodução de recados de áudio.
+- Chamadas de áudio e vídeo por WebRTC.
+- Convites individuais e revogação de acesso pelo administrador.
+- Uso em rede local sem internet, com o servidor da família ligado e configurado.
 
 ## Comece no computador
 
-Use Node.js 24 ou superior. Não há pacotes a instalar. Na pasta do projeto, execute `npm start` e abra http://127.0.0.1:3000. Em outro terminal, na mesma pasta, use
+O projeto usa JavaScript, Node.js e SQLite. Use Node.js 24 ou superior. Não há pacotes externos a instalar.
+
+Abra um terminal e inicie o servidor. Se você clonou o projeto em outro local, ajuste o caminho nos dois blocos de comandos.
 
 ```sh
-node server.js convidar "Ana"
-node server.js convidar "Bia"
+cd /home/lucas/code/elo
+npm start
+```
+
+Mantenha o terminal aberto e acesse http://127.0.0.1:3000 no mesmo computador. Para usar o celular, siga a seção [Celulares e rede](#celulares-e-rede).
+
+Em outro terminal, crie os primeiros convites e confira a lista de participantes.
+
+```sh
+cd /home/lucas/code/elo
+node server.js convidar "Maria"
+node server.js convidar "João"
 node server.js listar
 ```
 
@@ -33,6 +55,10 @@ Acesse https://elo.exemplo.org:8443 substituindo pelo seu domínio. No iPhone us
 
 ## Validação e próximos passos
 
-Execute `npm test` para validar o controle de acesso em memória com SQLite temporário. Em dois aparelhos, confirme envio nos dois sentidos, emojis, gravação e cancelamento, reprodução cruzada, atender, recusar, desligar e reconectar após perder o Wi-Fi. Repita com leitor de tela e fonte ampliada.
+Os testes automatizados passaram com um banco SQLite temporário. Eles verificam o bloqueio de acesso sem sessão, a rejeição de convites reutilizados, a privacidade da conversa diante de um terceiro familiar e a revogação de acesso. Para repetir os testes, execute `npm test` na pasta do projeto.
+
+**Validação pendente** — O ambiente de desenvolvimento bloqueou a abertura de portas de rede. As chamadas, o funcionamento sem internet e a compatibilidade entre aparelhos reais ainda precisam de testes.
+
+Em dois aparelhos, confirme envio nos dois sentidos, emojis, gravação e cancelamento, reprodução cruzada, atender, recusar, desligar e reconectar após perder o Wi-Fi. Repita com leitor de tela e fonte ampliada.
 
 Antes de produção, priorize revisão de segurança, criptografia ponta a ponta com biblioteca auditada, paginação do histórico, limites de armazenamento e testes com idosos. Depois, vinculação de vários dispositivos, TURN autenticado, notificações e distribuição móvel. Avalie Bluetooth em um protótipo nativo separado.
