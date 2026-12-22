@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Elo • Minha família</title>
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon.png"><link rel="stylesheet" href="/style.css">
+<main>
+<header><img src="/icon.png" width="48" alt="">Elo <small id="me"></small></header>
+<div role="status" id="notice"></div>
+<section id="welcome" hidden>
+<h1>Um lugar para a família</h1>
+<p>Peça um convite a quem cuida do Elo na sua família. Abra o link neste aparelho ou cole o convite abaixo.</p>
+<form id="login"><input id="code" aria-label="Convite" placeholder="Seu convite" required><button>Entrar</button></form>
+</section>
+<section id="family" hidden><h1>Minha família</h1><div id="list"></div></section>
+<section id="chat" hidden>
+<nav><button id="back">‹ Família</button><strong id="name"></strong></nav>
+<nav><button id="phone">☎ Ligar</button><button id="camera">📹 Vídeo</button></nav>
+<div id="history" role="log"></div>
+<div id="faces" hidden></div>
+<form id="compose"><button type="button" id="emoji" aria-label="Carinhas">😊</button><input id="msg" aria-label="Mensagem" placeholder="Mensagem" maxlength="2000"><button>Enviar</button></form>
+<nav><button id="record">🎙 Gravar áudio</button><button id="cancel" hidden>Cancelar</button></nav>
+</section>
+<dialog id="call"><h2 id="caller"></h2><video autoplay playsinline id="remote"></video><video autoplay playsinline muted id="local"></video><nav><button id="accept">Atender</button><button id="end">Desligar</button></nav></dialog>
+</main><script type="module" src="/app.js"></script></html>

@@ -1,0 +1,207 @@
+const $=id=>document.getElementById(id)
+const show=(id,yes)=>$(id).hidden=!yes
+const note=s=>$('notice').textContent=s
+const make=(tag,s='')=>Object.assign(document.createElement(tag),{textContent:s})
+let me,people=[],peer,after=0,recording,call
+const historyItems=[],unread=new Set()
+const person=id=>people.find(p=>p.id===id)
+async function api(path,data){
+ const r=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+ if(r.status===401){
+  if(me)location.replace('/')
+  show('welcome',true)
+  return
+ }
+ if(!r.ok)throw Error()
+ return r.json()
+}
+async function send(to,kind,body){
+ try{return await api('send',{to,kind,body})}
+ catch{note('Não foi enviado. Confira sua conexão.')}
+}
+function list(){
+ const box=$('list')
+ box.replaceChildren()
+ if(!people.length)box.textContent='Quando outra pessoa entrar, ela aparecerá aqui.'
+ for(const p of people){
+  const btn=make('button')
+  btn.append(make('b',p.name[0].toUpperCase()),p.name,make('small',unread.has(p.id)?'💌 Nova mensagem':p.online?'● Online':'Offline'))
+  btn.onclick=()=>chat(p.id)
+  box.append(btn)
+ }
+}
+function display(m){
+ const item=make('article')
+ if(m.sender===me.id)item.className='mine'
+ if(m.kind==='audio')item.append(Object.assign(make('audio'),{controls:true,src:m.body}))
+ else item.textContent=m.body
+ item.append(make('time',new Date(m.time).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})))
+ const box=$('history')
+ box.append(item)
+ box.scrollTop=box.scrollHeight
+}
+function chat(id){
+ stopAudio(false)
+ peer=id
+ show('family',!id)
+ show('chat',!!id)
+ show('faces',false)
+ $('msg').value=''
+ $('history').replaceChildren()
+ if(!id)return list()
+ unread.delete(id)
+ $('name').textContent=person(id).name
+ historyItems.filter(m=>m.sender===id||m.recipient===id).forEach(display)
+}
+$('back').onclick=()=>chat()
+$('compose').onsubmit=async e=>{
+ e.preventDefault()
+ const input=$('msg'),text=input.value,id=peer
+ if(text.trim()&&await send(id,'text',text)&&peer===id&&input.value===text)input.value=''
+}
+$('emoji').onclick=()=>show('faces',$('faces').hidden)
+for(const face of ['😊','❤️','👍','🙏','😂','😘','🥰','👏','😢','🌷']){
+ const btn=make('button',face)
+ btn.onclick=()=>{$('msg').value+=face;show('faces',false)}
+ $('faces').append(btn)
+}
+const release=stream=>stream?.getTracks().forEach(t=>t.stop())
+function stopAudio(save){
+ if(!recording)return
+ const r=recording
+ recording=null
+ clearTimeout(r.timer)
+ r.save=save
+ r.stop()
+ release(r.stream)
+ show('cancel',false)
+ $('record').textContent='🎙 Gravar áudio'
+}
+$('cancel').onclick=()=>stopAudio(false)
+$('record').onclick=async()=>{
+ if(recording)return stopAudio(true)
+ const id=peer
+ let stream
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:true})
+  if(id!==peer||recording||call)return release(stream)
+  const r=new MediaRecorder(stream,{audioBitsPerSecond:48000})
+  const chunks=[]
+  r.ondataavailable=e=>chunks.push(e.data)
+  r.onstop=()=>{
+   if(!r.save)return
+   const reader=new FileReader()
+   reader.onload=()=>send(id,'audio',reader.result)
+   reader.readAsDataURL(new Blob(chunks,{type:r.mimeType.split(';')[0]}))
+  }
+  r.start()
+  recording=r
+  show('cancel',true)
+  $('record').textContent='Enviar áudio'
+  r.timer=setTimeout(()=>stopAudio(true),60000)
+ }catch{release(stream);note('Confira a permissão do microfone.')}
+}
+function signal(c,kind,data){
+ return send(c.id,kind,JSON.stringify({key:c.key,video:c.video,data}))
+}
+function end(tell=true){
+ if(!call)return
+ const c=call
+ call=null
+ clearTimeout(c.timer)
+ if(tell)signal(c,'end')
+ c.pc.close()
+ release(c.stream)
+ $('local').srcObject=$('remote').srcObject=null
+ $('call').close()
+}
+function begin(id,video,key=crypto.randomUUID(),offer){
+ stopAudio(false)
+ const pc=new RTCPeerConnection()
+ const c=call={id,video,key,offer,pc}
+ c.timer=setTimeout(()=>{end();note('Chamada sem conexão.')},40000)
+ $('caller').textContent=person(id).name+(video?' • Vídeo':' • Áudio')+(offer?' chamando…':' • Ligando…')
+ show('accept',!!offer)
+ show('local',video)
+ show('remote',video)
+ $('call').showModal()
+ pc.ontrack=e=>{$('remote').srcObject=e.streams[0];$('remote').play().catch(()=>{$('remote').controls=true;show('remote',true)})}
+ pc.onconnectionstatechange=()=>{
+  if(call!==c)return
+  if(pc.connectionState==='connected'){clearTimeout(c.timer);$('caller').textContent='Em chamada • '+person(id)?.name}
+  if(pc.connectionState==='failed')end()
+ }
+ if(!offer)connect(c)
+}
+async function connect(c){
+ show('accept',false)
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:c.video})
+  if(call!==c)return release(stream)
+  c.stream=stream
+  $('local').srcObject=stream
+  const pc=c.pc
+  stream.getTracks().forEach(t=>pc.addTrack(t,stream))
+  if(c.offer)await pc.setRemoteDescription(c.offer)
+  await pc.setLocalDescription()
+  if(pc.iceGatheringState!=='complete')await new Promise(resolve=>{
+   pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete')resolve()}
+   setTimeout(resolve,3500)
+  })
+  if(call===c)await signal(c,pc.localDescription.type,pc.localDescription)
+ }catch{if(call===c){end();note('Confira a conexão e as permissões de câmera e microfone.')}}
+}
+async function receive(m){
+ const {key,video,data}=JSON.parse(m.body)
+ if(m.kind==='offer'&&!call&&typeof video==='boolean'&&data?.type==='offer')begin(m.sender,video,key,data)
+ else if(call&&call.key===key&&call.id===m.sender){
+  if(m.kind==='end')end(false)
+  if(m.kind==='answer')await call.pc.setRemoteDescription(data)
+ }
+}
+$('accept').onclick=()=>connect(call)
+$('end').onclick=()=>end()
+$('call').oncancel=()=>end()
+for(const id of ['phone','camera'])$(id).onclick=()=>person(peer)?.online?begin(peer,id==='camera'):note('A pessoa precisa estar com o Elo aberto para atender.')
+async function sync(){
+ let delay=1100
+ try{
+  const result=await api('sync',{after})
+  if(!result)return
+  const changed=!me||JSON.stringify(people)!==JSON.stringify(result.people)
+  me=result.user
+  $('me').textContent=me.name
+  if(changed){
+   people=result.people
+   if(peer&&!person(peer))chat()
+   if(call&&!person(call.id))end(false)
+   list()
+  }
+  show('welcome',false)
+  show('family',!peer)
+  if($('notice').textContent.startsWith('Reconectando'))note('')
+  for(const m of result.events){
+   after=m.id
+   if(!person(m.sender===me.id?m.recipient:m.sender))continue
+   if(['text','audio'].includes(m.kind)){
+    historyItems.push(m)
+    if(peer===m.sender||peer===m.recipient)display(m)
+    else if(m.sender!==me.id){unread.add(m.sender);list()}
+   }else try{await receive(m)}catch{note('Falha na chamada.')}
+  }
+  if(result.events.length===10)delay=50
+ }catch{note('Reconectando…')}
+ setTimeout(sync,delay)
+}
+$('login').onsubmit=async e=>{
+ e.preventDefault()
+ try{
+  if(await api('login',{code:$('code').value.trim().split('#').pop()}))location.replace('/')
+  else note('Convite inválido ou vencido.')
+ }catch{note('Não foi possível entrar.')}
+}
+if(location.hash){
+ $('code').value=location.hash.slice(1)
+ history.replaceState(null,'','/')
+ show('welcome',true)
+}else sync()
