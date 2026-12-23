@@ -3,7 +3,7 @@
 <meta name="theme-color" content="#004d45"><meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon.png"><link rel="stylesheet" href="/style.css">
 <main>
-<header><img src="/icon.png" width="48" height="48" alt=""><span class="brand">Elo</span> <small id="me"></small><button id="install" hidden>Instalar Elo</button></header>
+<header><img src="/icon.png" width="48" height="48" alt=""><span class="brand">Elo</span> <small id="me"></small><button id="install" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Instalar Elo</button></header>
 <dialog id="guide" aria-labelledby="guide-title">
 <h2 id="guide-title">Instalar o Elo</h2>
 <p><strong>iPhone e iPad</strong><br>No Safari, toque em Compartilhar e depois em Adicionar à Tela de Início. Se aparecer, ative Abrir como App.</p>
@@ -14,36 +14,72 @@
 <div role="status" id="notice"></div>
 <section id="welcome" hidden>
 <div class="welcome-card">
-<div class="welcome-art" aria-hidden="true"><img src="/icon.png" width="160" height="160" alt=""></div>
+<svg class="welcome-art" aria-hidden="true" viewBox="0 0 600 500" preserveAspectRatio="xMidYMid slice">
+<defs>
+  <linearGradient id="sky" x2="0" y2="1">
+    <stop stop-color="#83cec4"/><stop offset=".55" stop-color="#ffe6b5"/>
+  </linearGradient>
+  <g id="tree">
+    <path fill="#186157" d="M0 0C-37 0-10-126 0-126S37 0 0 0"/>
+    <path stroke="#09433e" stroke-width="4" d="M0 16V-78m0 49 10-18"/>
+  </g>
+</defs>
+<path fill="url(#sky)" d="M0 0h600v500H0z"/>
+<circle cx="383" cy="173" r="76" fill="#fff6cb"/>
+<path fill="#fffae3" d="M92 161q5-14 30-13 17-37 54-11 18-3 23 13 36 2 37 11zm282-35q11-11 36-10 24-32 58-4 25 0 36 14z"/>
+<path fill="none" stroke="#215852" stroke-width="4" stroke-linecap="round" d="M224 111q12 0 19 11 3-11 16-16m7 31q8-2 14 6 3-9 12-10"/>
+<path fill="#85b9a2" d="M0 274Q154 143 307 246T600 189V500H0"/>
+<path fill="#4c9881" d="M0 309Q135 341 335 242T600 247V500H0"/>
+<path fill="#b3cc82" d="M0 242Q170 220 395 326L600 401V500H0"/>
+<use href="#tree" x="198" y="296"/><use href="#tree" transform="translate(225 292) scale(.72)"/>
+<use href="#tree" transform="translate(405 298) scale(.8)"/>
+<g fill="#ffefcf">
+  <path d="M240 302v-62l43-40 43 40v62z"/>
+  <path fill="#efbd86" d="M326 240h52v62h-52z"/>
+  <path fill="#b64933" d="M344 221v-30h17v30z"/>
+  <path fill="#e16b44" d="M283 197h65l41 47h-63z"/>
+  <path fill="none" stroke="#a7412c" stroke-linejoin="round" stroke-width="9" d="M233 245l50-48 47 47"/>
+  <path fill="#225951" d="M270 305v-35a13 13 0 0 1 26 0v35zm69-44h20v22h-20z"/>
+  <circle cx="283" cy="234" r="8" fill="#e59a57"/>
+</g>
+<path fill="#639e61" d="M0 343Q295 234 600 369V500H0"/>
+<path fill="#ffda98" d="M273 296C398 332 116 346 285 500H478C150 351 430 333 295 296"/>
+<path fill="#237666" d="M0 300Q165 271 358 500H0M600 243Q441 277 340 386Q480 466 600 391"/>
+<path fill="#094e46" d="M0 317Q119 284 160 388Q230 380 287 500H0M600 275Q467 309 465 382Q370 381 342 500H600"/>
+<g fill="#ffcb73">
+  <circle cx="140" cy="365" r="5"/><circle cx="162" cy="382" r="4"/><circle cx="171" cy="369" r="6"/>
+  <circle cx="423" cy="381" r="6"/><circle cx="440" cy="366" r="4"/><circle cx="459" cy="372" r="5"/>
+</g>
+</svg>
 <div class="welcome-content">
-<h1>Um lugar para a família</h1>
-<p>Peça um convite a quem cuida do Elo na sua família. Abra o link neste aparelho ou cole o convite abaixo.</p>
+<h1>Sua família, <em>mais perto.</em></h1>
+<p>Abra o link que recebeu da sua família ou cole o convite aqui.</p>
 <form id="login">
 <label for="code">Convite</label>
 <input id="code" placeholder="Cole seu convite" autocomplete="off" autocapitalize="none" spellcheck="false" required>
-<button>Entrar</button>
+<button>Entrar<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
 </form>
 </div>
 </div>
 <footer class="page-links">
-<a href="/admin">Administrar família e gerar convites</a>
-<a href="/privacidade">Privacidade e suporte</a>
+<a href="/admin"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8M4 21a8 8 0 0 1 16 0"/></svg>Administrar família e gerar convites</a>
+<a href="/privacidade"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l9 4v5q0 7-9 11-9-4-9-11V6zM8 12l3 3 5-6"/></svg>Privacidade e suporte</a>
 </footer>
 </section>
 <section id="family" hidden>
 <h1 tabindex="-1">Minha família</h1>
 <button id="notifications" hidden>Ativar notificações</button>
 <div id="list"></div>
-<details><summary>Minha conta</summary><p><a href="/admin">Administrar família e gerar convites</a></p><button id="delete">Excluir minha conta</button></details>
-<footer class="page-links"><a href="/privacidade">Privacidade e suporte</a></footer>
+<details><summary>Minha conta</summary><p><a href="/admin"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8M4 21a8 8 0 0 1 16 0"/></svg>Administrar família e gerar convites</a></p><button id="delete">Excluir minha conta</button></details>
+<footer class="page-links"><a href="/privacidade"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l9 4v5q0 7-9 11-9-4-9-11V6zM8 12l3 3 5-6"/></svg>Privacidade e suporte</a></footer>
 </section>
 <section id="chat" hidden>
 <div class="chat-heading"><button id="back" aria-label="Voltar para minha família">‹ Família</button><h1 id="name" tabindex="-1"></h1></div>
-<div class="chat-actions"><button id="phone">☎ Ligar</button><button id="camera">📹 Vídeo</button></div>
+<div class="chat-actions"><button id="phone"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3h5l2 5-3 2q2 4 6 6l2-3 5 2v5q-1 2-5 1Q5 18 3 7q-1-3 1-4Z"/></svg>Ligar</button><button id="camera"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h12v14H3zM15 10l6-4v12l-6-4"/></svg>Vídeo</button></div>
 <details><summary>Segurança</summary><button id="block">Bloquear contato</button><p>Para denunciar abuso, procure o administrador da família.</p></details><div id="history" role="log" aria-label="Histórico da conversa" tabindex="0"></div>
 <div id="faces" hidden></div>
-<form id="compose"><button type="button" id="emoji" aria-label="Carinhas" aria-controls="faces" aria-expanded="false">😊</button><input id="msg" aria-label="Mensagem" placeholder="Mensagem" maxlength="2000"><button>Enviar</button></form>
-<div class="record-actions"><button id="record">🎙 Gravar áudio</button><button id="cancel" hidden>Cancelar</button></div>
+<form id="compose"><button type="button" id="emoji" aria-label="Carinhas" aria-controls="faces" aria-expanded="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M8 14q4 5 8 0M9 9v1m6-1v1"/></svg></button><input id="msg" aria-label="Mensagem" placeholder="Mensagem" maxlength="2000"><button>Enviar</button></form>
+<div class="record-actions"><button id="record"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v4"/></svg><span>Gravar áudio</span></button><button id="cancel" hidden>Cancelar</button></div>
 </section>
 <dialog id="call" aria-labelledby="caller"><h2 id="caller"></h2><video autoplay playsinline id="remote"></video><video autoplay playsinline muted id="local"></video><div class="call-actions"><button id="accept">Atender</button><button id="end">Desligar</button></div></dialog>
 </main><script type="module" src="/install.js"></script><script type="module" src="/app.js"></script></html>

@@ -94,7 +94,7 @@ function list(focusContact=document.activeElement?.dataset.contact){
   avatar.className='contact-avatar'
   avatar.setAttribute('aria-hidden','true')
   const status=make('small',p.unread?(p.unread===1?'Nova mensagem':p.unread+' novas mensagens'):p.online?'Online':'Offline')
-  if(p.unread)status.className='unread'
+  status.className=p.unread?'unread':p.online?'online':'offline'
   const info=make('span',p.name)
   info.append(' ',status)
   btn.append(avatar,info)
@@ -163,7 +163,7 @@ function stopAudio(save){
  r.stop()
  release(r.stream)
  show('cancel',false)
- $('record').textContent='🎙 Gravar áudio'
+ $('record').querySelector('span').textContent='Gravar áudio'
 }
 $('cancel').onclick=()=>stopAudio(false)
 $('record').onclick=async()=>{
@@ -185,7 +185,7 @@ $('record').onclick=async()=>{
   r.start()
   recording=r
   show('cancel',true)
-  $('record').textContent='Enviar áudio'
+  $('record').querySelector('span').textContent='Enviar áudio'
   r.timer=setTimeout(()=>stopAudio(true),60000)
  }catch{release(stream);note('Confira a permissão do microfone.')}
 }
