@@ -30,8 +30,10 @@ async function request(action,extra={}){
   }
   const {people,invite}=await response.json()
   if(!adminSession)return
+  const opening=$('panel').hidden
   $('access').hidden=true
   $('panel').hidden=false
+  if(opening)$('family').focus()
   $('result').hidden=!invite
   $('link').value=invite?location.origin+'/#'+invite:''
   if(invite){
@@ -44,7 +46,13 @@ async function request(action,extra={}){
   $('people').replaceChildren()
   for(const p of people){
    const row=document.createElement('article')
-   row.textContent=p.name+' • '+p.family+' • '+(p.active?'Ativo':!p.pending?'Revogado':p.expires>Date.now()?'Convite pendente':'Convite vencido')
+   const name=document.createElement('strong')
+   name.textContent=p.name
+   const status=document.createElement('small')
+   status.textContent=p.family+' • '+(p.active?'Ativo':!p.pending?'Revogado':p.expires>Date.now()?'Convite pendente':'Convite vencido')
+   const actions=document.createElement('div')
+   actions.className='person-actions'
+   row.append(name,status,actions)
    const button=document.createElement('button')
    button.textContent=p.active?'Remover acesso':'Cancelar convite'
    button.onclick=()=>{if(confirm(button.textContent+' de '+p.name+'?'))request('remove',{to:p.id})}
@@ -53,13 +61,13 @@ async function request(action,extra={}){
     relink.className='relink'
     relink.textContent='Vincular aparelho'
     relink.onclick=()=>{if(confirm('Gerar novo acesso de '+p.name+'? O acesso anterior será encerrado quando o convite for usado, mas as conversas serão preservadas.'))request('relink',{to:p.id,name:p.name})}
-    row.append(relink)
+    actions.append(relink)
    }
-   if(p.active||p.pending)row.append(button)
+   if(p.active||p.pending)actions.append(button)
    const erase=document.createElement("button")
    erase.textContent="Excluir dados"
    erase.onclick=()=>{if(confirm("Apagar permanentemente o perfil e as conversas de "+p.name+"?"))request("erase",{to:p.id})}
-   row.append(erase)
+   actions.append(erase)
    $('people').append(row)
   }
  }catch{$('notice').textContent='Sem resposta do servidor. Confira a conexão.'}

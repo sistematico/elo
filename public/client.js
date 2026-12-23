@@ -77,16 +77,32 @@ $('notifications').onclick=async()=>{
  }catch{note('Não foi possível ativar as notificações. No iPhone, instale e abra o Elo pela tela inicial e confira a permissão.')}
  finally{pushLabel()}
 }
-function list(){
+function list(focusContact=document.activeElement?.dataset.contact){
  const box=$('list')
  box.replaceChildren()
- if(!people.length)box.textContent='Quando outra pessoa entrar, ela aparecerá aqui.'
+ if(!people.length){
+  const empty=make('p','Quando outra pessoa entrar, ela aparecerá aqui.')
+  empty.className='empty-contacts'
+  box.append(empty)
+ }
+ let nextFocus
  for(const p of people){
   const btn=make('button')
-  btn.append(make('b',p.name[0].toUpperCase()),p.name,make('small',p.unread?(p.unread===1?'💌 Nova mensagem':p.unread+' novas mensagens'):p.online?'● Online':'Offline'))
+  btn.className='contact'
+  btn.dataset.contact=p.id
+  const avatar=make('span',Array.from(p.name.trim())[0]?.toLocaleUpperCase('pt-BR')||'?')
+  avatar.className='contact-avatar'
+  avatar.setAttribute('aria-hidden','true')
+  const status=make('small',p.unread?(p.unread===1?'Nova mensagem':p.unread+' novas mensagens'):p.online?'Online':'Offline')
+  if(p.unread)status.className='unread'
+  const info=make('span',p.name)
+  info.append(' ',status)
+  btn.append(avatar,info)
   btn.onclick=()=>chat(p.id)
   box.append(btn)
+  if(btn.dataset.contact===focusContact)nextFocus=btn
  }
+ if(focusContact)(nextFocus||$('family').querySelector('h1')).focus()
 }
 function display(m){
  const item=make('article')
@@ -99,16 +115,19 @@ function display(m){
  box.scrollTop=box.scrollHeight
 }
 function chat(id){
+ const previous=peer
  stopAudio(false)
  peer=id
  show('family',!id)
  show('chat',!!id)
  show('faces',false)
+ $('emoji').setAttribute('aria-expanded','false')
  $('msg').value=''
  $('history').replaceChildren()
- if(!id)return list()
+ if(!id)return list(String(previous))
  $('name').textContent=person(id).name
  historyItems.filter(m=>m.sender===id||m.recipient===id).forEach(display)
+ $('name').focus()
  markRead()
 }
 $('back').onclick=()=>chat()
@@ -117,10 +136,21 @@ $('compose').onsubmit=async e=>{
  const input=$('msg'),text=input.value,id=peer
  if(text.trim()&&await send(id,'text',text)&&peer===id&&input.value===text)input.value=''
 }
-$('emoji').onclick=()=>show('faces',$('faces').hidden)
+$('emoji').onclick=()=>{
+ const open=$('faces').hidden
+ show('faces',open)
+ $('emoji').setAttribute('aria-expanded',String(open))
+ if(open)$('faces').firstElementChild.focus()
+}
 for(const face of ['😊','❤️','👍','🙏','😂','😘','🥰','👏','😢','🌷']){
  const btn=make('button',face)
- btn.onclick=()=>{$('msg').value+=face;show('faces',false)}
+ btn.onclick=()=>{
+  const input=$('msg')
+  if(input.value.length+face.length<=input.maxLength)input.value+=face
+  show('faces',false)
+  $('emoji').setAttribute('aria-expanded','false')
+  $('msg').focus()
+ }
  $('faces').append(btn)
 }
 const release=stream=>stream?.getTracks().forEach(t=>t.stop())

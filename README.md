@@ -93,7 +93,9 @@ Use um convite por instalação. Abra o app e cole o convite manualmente. Links 
 
 Os testes automatizados passaram com um banco SQLite temporário. Eles verificam o bloqueio de acesso sem sessão, a rejeição de convites reutilizados, a privacidade da conversa diante de um terceiro familiar e a revogação de acesso. Para repetir os testes, execute `npm test` na pasta do projeto.
 
-**Validação pendente** — O ambiente de desenvolvimento bloqueou a abertura de portas de rede. As chamadas, o funcionamento sem internet e a compatibilidade entre aparelhos reais ainda precisam de testes.
+A interface foi conferida no Chromium em 360 px, com fonte ampliada em até 150% e navegação por teclado. Com perfis em sessões isoladas e um banco temporário, foram testados o acesso por convite, as mensagens nos dois sentidos, as carinhas e a reabertura da interface PWA sem conexão.
+
+**Validação pendente** — O roteiro em dois aparelhos físicos ainda precisa cobrir chamadas, gravação e reprodução de áudio, perda de Wi-Fi, funcionamento em rede local sem internet, notificações em segundo plano e leitores de tela.
 
 Em dois aparelhos, confirme envio nos dois sentidos, emojis, gravação e cancelamento, reprodução cruzada, atender, recusar, desligar e reconectar após perder o Wi-Fi. Repita com leitor de tela e fonte ampliada.
 

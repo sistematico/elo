@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Convites • Elo</title><link rel="stylesheet" href="/style.css">
-<main><header><img src="/icon.png" width="48" alt="">Elo <small>Administração</small></header>
-<section><a href="/">‹ Voltar ao Elo</a>
+<main><header><img src="/icon.png" width="48" height="48" alt=""><span class="brand">Elo</span><small>Administração</small></header>
+<section class="content-page admin-page"><a class="back-link" href="/">‹ Voltar ao Elo</a>
 <h1>Convites da família</h1>
 <div role="alert" id="notice"></div>
 <div id="access">
@@ -16,7 +16,12 @@
 <form id="unlock"><label>Código de administração<input type="text" inputmode="numeric" autocomplete="one-time-code" id="code" required pattern="[0-9]{8}" maxlength="8" placeholder="8 dígitos"></label><button>Entrar com código</button></form></details>
 </div>
 <div hidden id="panel">
-<label>Família (use o mesmo nome para reunir parentes)<input id="family" value="Principal" maxlength="40"></label><form id="create"><input id="name" aria-label="Nome do familiar" maxlength="40" required placeholder="Nome do familiar"><button>Gerar convite</button></form>
+<form id="create">
+<label>Família<input id="family" value="Principal" maxlength="40" aria-describedby="family-help"></label>
+<p id="family-help">Use o mesmo nome para reunir parentes.</p>
+<label>Nome do familiar<input id="name" maxlength="40" required></label>
+<button>Gerar convite</button>
+</form>
 <div hidden id="result"><p id="instructions"></p>
 <input id="link" readonly aria-label="Convite gerado"><button id="copy">Copiar link</button></div>
 <h2>Pessoas e convites</h2><div id="people"></div>

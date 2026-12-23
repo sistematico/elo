@@ -3,7 +3,7 @@
 <meta name="theme-color" content="#004d45"><meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon.png"><link rel="stylesheet" href="/style.css">
 <main>
-<header><img src="/icon.png" width="48" alt="">Elo <small id="me"></small><button id="install" hidden>Instalar Elo</button></header>
+<header><img src="/icon.png" width="48" height="48" alt=""><span class="brand">Elo</span> <small id="me"></small><button id="install" hidden>Instalar Elo</button></header>
 <dialog id="guide" aria-labelledby="guide-title">
 <h2 id="guide-title">Instalar o Elo</h2>
 <p><strong>iPhone e iPad</strong><br>No Safari, toque em Compartilhar e depois em Adicionar à Tela de Início. Se aparecer, ative Abrir como App.</p>
@@ -13,18 +13,37 @@
 <form method="dialog"><button>Entendi</button></form></dialog>
 <div role="status" id="notice"></div>
 <section id="welcome" hidden>
+<div class="welcome-card">
+<div class="welcome-art" aria-hidden="true"><img src="/icon.png" width="160" height="160" alt=""></div>
+<div class="welcome-content">
 <h1>Um lugar para a família</h1>
 <p>Peça um convite a quem cuida do Elo na sua família. Abra o link neste aparelho ou cole o convite abaixo.</p>
-<form id="login"><input id="code" aria-label="Convite" placeholder="Seu convite" required><button>Entrar</button></form>
-<p><a href="/admin">Administrar família e gerar convites</a></p><p><a href="/privacidade">Privacidade e suporte</a></p></section>
-<section id="family" hidden><h1>Minha família</h1><button id="notifications" hidden>Ativar notificações</button><div id="list"></div><details><summary>Minha conta</summary><p><a href="/admin">Administrar família e gerar convites</a></p><button id="delete">Excluir minha conta</button></details><p><a href="/privacidade">Privacidade e suporte</a></p></section>
-<section id="chat" hidden>
-<nav><button id="back">‹ Família</button><strong id="name"></strong></nav>
-<nav><button id="phone">☎ Ligar</button><button id="camera">📹 Vídeo</button></nav>
-<details><summary>Segurança</summary><button id="block">Bloquear contato</button><p>Para denunciar abuso, procure o administrador da família.</p></details><div id="history" role="log"></div>
-<div id="faces" hidden></div>
-<form id="compose"><button type="button" id="emoji" aria-label="Carinhas">😊</button><input id="msg" aria-label="Mensagem" placeholder="Mensagem" maxlength="2000"><button>Enviar</button></form>
-<nav><button id="record">🎙 Gravar áudio</button><button id="cancel" hidden>Cancelar</button></nav>
+<form id="login">
+<label for="code">Convite</label>
+<input id="code" placeholder="Cole seu convite" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+<button>Entrar</button>
+</form>
+</div>
+</div>
+<footer class="page-links">
+<a href="/admin">Administrar família e gerar convites</a>
+<a href="/privacidade">Privacidade e suporte</a>
+</footer>
 </section>
-<dialog id="call"><h2 id="caller"></h2><video autoplay playsinline id="remote"></video><video autoplay playsinline muted id="local"></video><nav><button id="accept">Atender</button><button id="end">Desligar</button></nav></dialog>
+<section id="family" hidden>
+<h1 tabindex="-1">Minha família</h1>
+<button id="notifications" hidden>Ativar notificações</button>
+<div id="list"></div>
+<details><summary>Minha conta</summary><p><a href="/admin">Administrar família e gerar convites</a></p><button id="delete">Excluir minha conta</button></details>
+<footer class="page-links"><a href="/privacidade">Privacidade e suporte</a></footer>
+</section>
+<section id="chat" hidden>
+<div class="chat-heading"><button id="back" aria-label="Voltar para minha família">‹ Família</button><h1 id="name" tabindex="-1"></h1></div>
+<div class="chat-actions"><button id="phone">☎ Ligar</button><button id="camera">📹 Vídeo</button></div>
+<details><summary>Segurança</summary><button id="block">Bloquear contato</button><p>Para denunciar abuso, procure o administrador da família.</p></details><div id="history" role="log" aria-label="Histórico da conversa" tabindex="0"></div>
+<div id="faces" hidden></div>
+<form id="compose"><button type="button" id="emoji" aria-label="Carinhas" aria-controls="faces" aria-expanded="false">😊</button><input id="msg" aria-label="Mensagem" placeholder="Mensagem" maxlength="2000"><button>Enviar</button></form>
+<div class="record-actions"><button id="record">🎙 Gravar áudio</button><button id="cancel" hidden>Cancelar</button></div>
+</section>
+<dialog id="call" aria-labelledby="caller"><h2 id="caller"></h2><video autoplay playsinline id="remote"></video><video autoplay playsinline muted id="local"></video><div class="call-actions"><button id="accept">Atender</button><button id="end">Desligar</button></div></dialog>
 </main><script type="module" src="/install.js"></script><script type="module" src="/app.js"></script></html>
