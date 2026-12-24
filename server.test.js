@@ -18,6 +18,13 @@ test('convites, privacidade e revogação',async t=>{
   return res.headers.get('set-cookie').split(';')[0]
  }
  const a=await join('Ana'),b=await join('Bia'),c=await join('Carlos')
+ const pixels='A'.repeat(49152)
+ assert.equal((await post('avatar',{body:pixels})).status,401)
+ assert.equal((await post('avatar',{body:'inválido'},a)).status,400)
+ assert.equal((await post('avatar',{body:pixels,to:2,sender:2},a)).status,200)
+ const photo=async (cookie,to)=>post('photo',{to},cookie)
+ assert.equal((await (await photo(b,1)).json()).avatar,pixels)
+ assert.equal((await (await photo(b,2)).json()).avatar,null)
  const pushes=[]
  const originalPush=webpush.sendNotification
  webpush.sendNotification=async (sub,payload,options)=>{pushes.push({sub,payload:JSON.parse(payload),options});return {statusCode:201}}
@@ -62,6 +69,7 @@ test('convites, privacidade e revogação',async t=>{
  const sync=async cookie=>(await post("sync",{},cookie)).json()
  assert.deepEqual((await sync(stranger)).people,[])
  const send=async (cookie,to)=>(await post("send",{kind:"text",body:"teste",to},cookie)).status
+ assert.equal((await photo(stranger,1)).status,400)
  assert.equal(await send(stranger,1),400)
  cli("revisao","ativar")
  const codes=readFileSync(env.DATA+"/review.txt","utf8").trim().split("\n")
@@ -76,6 +84,8 @@ test('convites, privacidade e revogação',async t=>{
  assert.equal((await post("sync",{},second)).status,401)
  assert.equal((await post("block",{to:1},b)).status,200)
  assert.equal(await send(a,2),400)
+ assert.equal((await photo(b,1)).status,400)
+ assert.equal((await photo(a,2)).status,400)
  assert.deepEqual((await sync(b)).events,[])
  assert.equal((await post("delete",{},b)).status,200)
  assert.equal((await post("sync",{},b)).status,401)

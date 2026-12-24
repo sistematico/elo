@@ -16,7 +16,9 @@ A PWA dispensa APK e lojas. Depois da primeira visita com conexão, o navegador 
 
 ## Notificações
 
-No iPhone (iOS 16.4 ou superior), instale o Elo na tela inicial, abra pelo ícone e toque em **Ativar notificações**. Autorize o pedido do sistema. Se a instalação pedir um novo convite, no painel administrativo use **Vincular aparelho** no perfil existente, copie o convite e cole no aplicativo instalado. Ao utilizá-lo, a sessão anterior será encerrada sem apagar as conversas. Em navegadores compatíveis no Android e computador, use o mesmo botão. Verifique som, avisos e emblemas nos Ajustes do aparelho; o modo Foco e o silencioso podem limitar os avisos. O push usa internet e não inclui o texto da conversa. O contador considera mensagens novas desde a atualização, marcando como lidas ao abrir a conversa. Teste em dois aparelhos reais com o Elo minimizado e a tela bloqueada; o ambiente CI não consegue verificar a entrega real pelo serviço da Apple.
+Em **Conversas**, toque no seu nome (⋮) para abrir **Minha conta**. Escolha ou remova sua foto e ajuste as notificações. O Elo recorta o centro da imagem (JPG, PNG ou WebP de até 12 MB) e envia apenas os pixels da miniatura de 96 × 96. A foto fica visível aos contatos autorizados. Para bloquear alguém, abra a conversa e toque em ⋮.
+
+No iPhone (iOS 16.4 ou superior), instale o Elo na tela inicial, abra pelo ícone, toque no seu nome (⋮) em Conversas e escolha **Ativar notificações**. Autorize o pedido do sistema. Se a instalação pedir um novo convite, no painel administrativo use **Vincular aparelho** no perfil existente, copie o convite e cole no aplicativo instalado. Ao utilizá-lo, a sessão anterior será encerrada sem apagar as conversas. Em navegadores compatíveis no Android e computador, use o mesmo botão. Verifique som, avisos e emblemas nos Ajustes do aparelho; o modo Foco e o silencioso podem limitar os avisos. O push usa internet e não inclui o texto da conversa. O contador considera mensagens novas desde a atualização, marcando como lidas ao abrir a conversa. Teste em dois aparelhos reais com o Elo minimizado e a tela bloqueada; o ambiente CI não consegue verificar a entrega real pelo serviço da Apple.
 
 ## Recursos implementados
 
@@ -95,7 +97,7 @@ Os testes automatizados passaram com um banco SQLite temporário. Eles verificam
 
 A interface foi conferida no Chromium em 360 px, com fonte ampliada em até 150% e navegação por teclado. Com perfis em sessões isoladas e um banco temporário, foram testados o acesso por convite, as mensagens nos dois sentidos, as carinhas e a reabertura da interface PWA sem conexão.
 
-**Validação pendente** — O roteiro em dois aparelhos físicos ainda precisa cobrir chamadas, gravação e reprodução de áudio, perda de Wi-Fi, funcionamento em rede local sem internet, notificações em segundo plano e leitores de tela.
+**Validação pendente** — Confira também a escolha e remoção da foto nas versões nativas para Android e iOS.  O roteiro em dois aparelhos físicos ainda precisa cobrir chamadas, gravação e reprodução de áudio, perda de Wi-Fi, funcionamento em rede local sem internet, notificações em segundo plano e leitores de tela.
 
 Em dois aparelhos, confirme envio nos dois sentidos, emojis, gravação e cancelamento, reprodução cruzada, atender, recusar, desligar e reconectar após perder o Wi-Fi. Repita com leitor de tela e fonte ampliada.
 

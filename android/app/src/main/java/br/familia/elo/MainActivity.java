@@ -1,6 +1,8 @@
 package br.familia.elo;
 
 import android.Manifest;
+import android.content.Intent;
+import android.content.ActivityNotFoundException;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.pm.PackageManager;
@@ -13,6 +15,8 @@ public class MainActivity extends Activity {
     private static final String SERVER = "https://elo.paxa.dev";
     private WebView web;
     private PermissionRequest pending;
+    private ValueCallback<Uri[]> photoCallback;
+    private static final int PICK_PHOTO = 2;
 
     private boolean trusted(Uri url) {
         Uri home = Uri.parse(SERVER);
@@ -45,6 +49,18 @@ public class MainActivity extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient(){
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
+                                                        FileChooserParams params){
+                if(photoCallback!=null || view.getUrl()==null || !trusted(Uri.parse(view.getUrl())))return false;
+                Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE).setType("image/*")
+                    .putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/jpeg","image/png","image/webp"});
+                try{
+                    startActivityForResult(picker,PICK_PHOTO);
+                    photoCallback=callback;
+                    return true;
+                }catch(ActivityNotFoundException error){return false;}
+            }
             @Override public void onPermissionRequest(PermissionRequest request){
                 if(!trusted(request.getOrigin()) || pending!=null){request.deny();return;}
                 ArrayList<String> permissions=new ArrayList<>();
@@ -65,6 +81,16 @@ public class MainActivity extends Activity {
         web.loadUrl(SERVER);
     }
 
+    @Override protected void onActivityResult(int code,int result,Intent data){
+        super.onActivityResult(code,result,data);
+        if(code!=PICK_PHOTO || photoCallback==null)return;
+        Uri photo=result==RESULT_OK && data!=null?data.getData():null;
+        boolean valid=photo!=null && "content".equals(photo.getScheme())
+            && web.getUrl()!=null && trusted(Uri.parse(web.getUrl()));
+        photoCallback.onReceiveValue(valid?new Uri[]{photo}:null);
+        photoCallback=null;
+    }
+
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
         super.onRequestPermissionsResult(code,permissions,results);
         if(code!=1 || pending==null)return;
@@ -80,6 +106,7 @@ public class MainActivity extends Activity {
         super.onPause();
     }
     @Override protected void onDestroy(){
+        if(photoCallback!=null)photoCallback.onReceiveValue(null);
         web.destroy();
         super.onDestroy();
     }

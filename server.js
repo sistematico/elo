@@ -16,6 +16,8 @@ CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY AUTOINCREMENT, sender I
 const sql=q=>db.prepare(q)
 if(!sql('PRAGMA table_info(people)').all().some(c=>c.name==='family'))
  db.exec("ALTER TABLE people ADD COLUMN family TEXT NOT NULL DEFAULT 'Principal'")
+if(!sql('PRAGMA table_info(people)').all().some(c=>c.name==='avatar'))
+ db.exec('ALTER TABLE people ADD COLUMN avatar TEXT; ALTER TABLE people ADD COLUMN photoVersion INTEGER DEFAULT 0')
 db.exec(`CREATE TABLE IF NOT EXISTS administration(id INTEGER PRIMARY KEY, otp TEXT, expires INTEGER, attempts INTEGER, session TEXT);
 CREATE TABLE IF NOT EXISTS admin_credentials(id INTEGER PRIMARY KEY CHECK(id=1), salt TEXT NOT NULL, verifier TEXT NOT NULL, sealed TEXT, expires INTEGER);
 CREATE TABLE IF NOT EXISTS reviews(person INTEGER PRIMARY KEY, credential TEXT UNIQUE);
@@ -74,7 +76,7 @@ function erase(id){
   sql('DELETE FROM blocks WHERE owner=? OR target=?').run(id,id)
   sql('DELETE FROM push_subscriptions WHERE owner=?').run(id)
   sql('DELETE FROM message_reads WHERE owner=? OR peer=?').run(id,id)
-  sql('UPDATE people SET name=?,invite=NULL,session=NULL,seen=0,expires=NULL WHERE id=?').run('Excluído',id)
+  sql('UPDATE people SET name=?,avatar=NULL,invite=NULL,session=NULL,seen=0,expires=NULL WHERE id=?').run('Excluído',id)
   db.exec('COMMIT')
  }catch(error){db.exec('ROLLBACK');throw error}
 }
@@ -158,12 +160,12 @@ export async function handle(req,res){
   limits.set(key,(limits.get(key)||0)+1)
   if(limits.get(key)>(req.url==='/login'?30:300))return reply(null,429)
   const session=req.headers.cookie?.match(/(?:^|; )elo=([a-f0-9]{48})/)?.[1]
-  const user=sql('SELECT id,name,family FROM people WHERE session=?').get(hash(session||''))
+  const user=sql('SELECT id,name,family,photoVersion FROM people WHERE session=?').get(hash(session||''))
   if(!admin && !user && req.url!=='/login')return reply(null,401)
   const parts=[]
   let size=0
   for await(const chunk of req){
-   if((size+=chunk.length)>(admin?1024:4200000))return reply(null,413)
+   if((size+=chunk.length)>(admin?1024:req.url==='/avatar'?51000:4200000))return reply(null,413)
    parts.push(chunk)
   }
   const {code,to,kind,body,after=0,adminSession,name,action,family,username,password,newPassword,subscription,endpoint,through}=JSON.parse(Buffer.concat(parts))
@@ -250,6 +252,15 @@ export async function handle(req,res){
    (SELECT 1 FROM blocks WHERE (owner=? AND target=people.id) OR (target=? AND owner=people.id))`
   const params=[user.family,id,id,id]
   const valid=Number.isSafeInteger(to)&&sql('SELECT id FROM people WHERE id=? AND '+allowed).get(to,...params)
+  if(req.url==='/avatar'){
+   // 96 × 96 pixels RGBA em base64, sem metadados ou formato executável.
+   if(user.family==='@review')return reply(null,403)
+   if(body!==null&&(typeof body!=='string'||body.length!==49152||!/^[A-Za-z0-9+/]+$/.test(body)))return reply(null,400)
+   sql('UPDATE people SET avatar=?,photoVersion=photoVersion+1 WHERE id=?').run(body,id)
+   return reply(true)
+  }
+  if(req.url==='/photo'&&(valid||to===id))
+   return reply(sql('SELECT avatar FROM people WHERE id=?').get(to))
   if(req.url==='/block'&&valid&&user.family!=='@review'){
    sql('INSERT OR IGNORE INTO blocks VALUES(?,?)').run(id,to)
    return reply(true)
@@ -260,7 +271,7 @@ export async function handle(req,res){
    return reply(true)
   }
   if(req.url==='/sync' && Number.isSafeInteger(after)){
-   const people=sql('SELECT id,name,seen>? AS online FROM people WHERE '+allowed+' ORDER BY name').all(now-6000,...params)
+   const people=sql('SELECT id,name,photoVersion,seen>? AS online FROM people WHERE '+allowed+' ORDER BY name').all(now-6000,...params)
    const counts=sql(`SELECT e.sender,COUNT(*) AS n FROM events e LEFT JOIN message_reads r ON r.owner=e.recipient AND r.peer=e.sender WHERE e.recipient=? AND e.kind IN ('text','audio') AND e.id>COALESCE(r.through_id,0) GROUP BY e.sender`).all(id)
    const unread=new Map(counts.map(c=>[c.sender,c.n]))
    for(const p of people)p.unread=unread.get(p.id)||0

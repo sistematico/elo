@@ -1,6 +1,11 @@
 const $=id=>document.getElementById(id)
 const show=(id,yes)=>$(id).hidden=!yes
-const note=s=>$('notice').textContent=s
+let noticeTimer
+function note(s){
+ clearTimeout(noticeTimer)
+ $('notice').textContent=s
+ if(!s.startsWith('Reconectando'))noticeTimer=setTimeout(()=>$('notice').textContent='',5000)
+}
 const make=(tag,s='')=>Object.assign(document.createElement(tag),{textContent:s})
 let me,people=[],peer,after=0,recording,call
 const historyItems=[]
@@ -75,8 +80,78 @@ $('notifications').onclick=async()=>{
    note(registered?'Notificações ativadas.':'Não foi possível ativar as notificações.')
   }
  }catch{note('Não foi possível ativar as notificações. No iPhone, instale e abra o Elo pela tela inicial e confira a permissão.')}
- finally{pushLabel()}
+ finally{pushLabel();$('settings').close()}
 }
+const photos=new Map(),latest=new Map(),drafts=new Map()
+function avatar(p,logo=false){
+ const node=make('span')
+ node.className='contact-avatar'
+ node.setAttribute('aria-hidden','true')
+ if(logo)node.append(Object.assign(make('img'),{src:'/icon.png',alt:''}))
+ else node.textContent=Array.from(p.name.trim())[0]?.toLocaleUpperCase('pt-BR')||'?'
+ if(!p.photoVersion)return node
+ let entry=photos.get(p.id)
+ if(entry?.version!==p.photoVersion){
+  const pending=api('photo',{to:p.id}).then(result=>result?.avatar).catch(()=>{
+   photos.delete(p.id)
+  })
+  entry={version:p.photoVersion,pending}
+  photos.set(p.id,entry)
+ }
+ entry.pending.then(data=>{
+  if(!data)return
+  const canvas=make('canvas')
+  canvas.width=canvas.height=96
+  const pixels=Uint8ClampedArray.from(atob(data),c=>c.charCodeAt(0))
+  canvas.getContext('2d').putImageData(new ImageData(pixels,96),0,0)
+  node.replaceChildren(canvas)
+ })
+ return node
+}
+function heading(){
+ const p=person(peer)
+ $('name').textContent=p.name
+ $('portrait').replaceChildren(avatar(p,true))
+ $('presence').textContent=p.online?'Online':'Offline'
+}
+$('account').onclick=()=>$('settings').showModal()
+$('more').onclick=()=>$('contact-options').showModal()
+$('choose').onclick=()=>$('file').click()
+$('file').onchange=()=>{
+ const file=$('file').files[0]
+ if(file)savePhoto(file)
+ $('file').value=''
+}
+$('remove').onclick=()=>savePhoto(null)
+async function savePhoto(file){
+ $('choose').disabled=$('remove').disabled=true
+ try{
+  let body=null
+  if(file){
+   if(file.size>12582912||!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error()
+   const img=await createImageBitmap(file)
+   const size=Math.min(img.width,img.height)
+   const canvas=make('canvas')
+   canvas.width=canvas.height=96
+   const ctx=canvas.getContext('2d')
+   ctx.drawImage(img,(img.width-size)/2,(img.height-size)/2,size,size,0,0,96,96)
+   img.close()
+   body=btoa(String.fromCharCode(...ctx.getImageData(0,0,96,96).data))
+  }
+  if(await api('avatar',{body})){
+   $('settings').close()
+   note(file?'Foto de perfil atualizada.':'Foto removida.')
+  }
+ }catch{alert('Não foi possível atualizar a foto. Confira a conexão e use JPG, PNG ou WebP de até 12 MB.')}
+ finally{$('choose').disabled=$('remove').disabled=false}
+}
+function composer(){
+ const typing=!!$('msg').value.trim()
+ show('record',!typing||!!recording)
+ show('send',typing&&!recording)
+ show('compose',!recording)
+}
+$('msg').oninput=composer
 function list(focusContact=document.activeElement?.dataset.contact){
  const box=$('list')
  box.replaceChildren()
@@ -86,18 +161,19 @@ function list(focusContact=document.activeElement?.dataset.contact){
   box.append(empty)
  }
  let nextFocus
- for(const p of people){
+ const sorted=[...people].sort((a,b)=>(latest.get(b.id)?.id||0)-(latest.get(a.id)?.id||0))
+ for(const p of sorted){
   const btn=make('button')
   btn.className='contact'
   btn.dataset.contact=p.id
-  const avatar=make('span',Array.from(p.name.trim())[0]?.toLocaleUpperCase('pt-BR')||'?')
-  avatar.className='contact-avatar'
-  avatar.setAttribute('aria-hidden','true')
-  const status=make('small',p.unread?(p.unread===1?'Nova mensagem':p.unread+' novas mensagens'):p.online?'Online':'Offline')
+  const last=latest.get(p.id)
+  const preview=last&&(last.sender===me.id?'Você: ':'')+(last.kind==='audio'?'Áudio':last.body)
+  const status=make('small',p.unread?(p.unread===1?'Nova mensagem':p.unread+' novas mensagens'):preview||(p.online?'Online':'Offline'))
   status.className=p.unread?'unread':p.online?'online':'offline'
   const info=make('span',p.name)
   info.append(' ',status)
-  btn.append(avatar,info)
+  btn.append(avatar(p),info)
+  if(last)btn.append(make('time',new Date(last.time).toLocaleTimeString('pt-BR',{timeStyle:'short'})))
   btn.onclick=()=>chat(p.id)
   box.append(btn)
   if(btn.dataset.contact===focusContact)nextFocus=btn
@@ -116,16 +192,19 @@ function display(m){
 }
 function chat(id){
  const previous=peer
+ if(peer)drafts.set(peer,$('msg').value)
+ $('contact-options').close()
  stopAudio(false)
  peer=id
  show('family',!id)
  show('chat',!!id)
  show('faces',false)
  $('emoji').setAttribute('aria-expanded','false')
- $('msg').value=''
+ $('msg').value=drafts.get(id)||''
+ composer()
  $('history').replaceChildren()
  if(!id)return list(String(previous))
- $('name').textContent=person(id).name
+ heading()
  historyItems.filter(m=>m.sender===id||m.recipient===id).forEach(display)
  $('name').focus()
  markRead()
@@ -134,7 +213,13 @@ $('back').onclick=()=>chat()
 $('compose').onsubmit=async e=>{
  e.preventDefault()
  const input=$('msg'),text=input.value,id=peer
- if(text.trim()&&await send(id,'text',text)&&peer===id&&input.value===text)input.value=''
+ if(!text.trim()||$('send').disabled)return
+ $('send').disabled=true
+ if(await send(id,'text',text)){
+  if(peer===id&&input.value===text){input.value='';composer();input.focus()}
+  if(drafts.get(id)===text)drafts.delete(id)
+ }
+ $('send').disabled=false
 }
 $('emoji').onclick=()=>{
  const open=$('faces').hidden
@@ -147,6 +232,7 @@ for(const face of ['😊','❤️','👍','🙏','😂','😘','🥰','👏','�
  btn.onclick=()=>{
   const input=$('msg')
   if(input.value.length+face.length<=input.maxLength)input.value+=face
+  composer()
   show('faces',false)
   $('emoji').setAttribute('aria-expanded','false')
   $('msg').focus()
@@ -162,6 +248,7 @@ function stopAudio(save){
  r.save=save
  r.stop()
  release(r.stream)
+ composer()
  show('cancel',false)
  $('record').querySelector('span').textContent='Gravar áudio'
 }
@@ -184,6 +271,7 @@ $('record').onclick=async()=>{
   }
   r.start()
   recording=r
+  composer()
   show('cancel',true)
   $('record').querySelector('span').textContent='Enviar áudio'
   r.timer=setTimeout(()=>stopAudio(true),60000)
@@ -257,30 +345,41 @@ async function sync(){
   const result=await api('sync',{after})
   if(!result)return
   const changed=!me||JSON.stringify(people)!==JSON.stringify(result.people)
+  if(!me||me.photoVersion!==result.user.photoVersion){
+   $('self').replaceChildren(avatar(result.user))
+   $('options').append($('install'))
+   show('account',true)
+   show('profile',result.user.family!=='@review')
+   show('remove',!!result.user.photoVersion)
+  }
   me=result.user
   if(!pushKey&&result.pushKey){pushKey=result.pushKey;setupPush()}
   show("delete",me.family!=="@review")
-  show("block",me.family!=="@review")
+  show("more",me.family!=="@review")
   $('me').textContent=me.name
   if(changed){
    people=result.people
    if(peer&&!person(peer))chat()
    if(call&&!person(call.id))end(false)
-   list()
+   if(peer)heading()
    badge()
   }
   show('welcome',false)
   show('family',!peer)
   if($('notice').textContent.startsWith('Reconectando'))note('')
+  let updated=false
   for(const m of result.events){
    after=m.id
    if(!person(m.sender===me.id?m.recipient:m.sender))continue
    if(['text','audio'].includes(m.kind)){
     historyItems.push(m)
+    latest.set(m.sender===me.id?m.recipient:m.sender,m)
+    updated=true
     if(peer===m.sender||peer===m.recipient)display(m)
 
    }else try{await receive(m)}catch{note('Falha na chamada.')}
   }
+  if(changed||updated)list()
   markRead()
   if(result.events.length===10)delay=50
  }catch{note('Reconectando… Confira a rede. As conversas precisam do servidor do Elo.')}
