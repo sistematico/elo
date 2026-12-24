@@ -1,5 +1,5 @@
 // Apenas arquivos públicos. Nunca interceptar autenticação, conversas ou administração.
-const cacheName='elo-interface-v3'
+const cacheName='elo-interface-v4'
 const files=['/','/app.js','/install.js','/style.css','/manifest.webmanifest','/icon.png','/small.png']
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(files)).then(()=>self.skipWaiting()))

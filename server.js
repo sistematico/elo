@@ -21,12 +21,13 @@ if(!sql('PRAGMA table_info(people)').all().some(c=>c.name==='avatar'))
 db.exec(`CREATE TABLE IF NOT EXISTS administration(id INTEGER PRIMARY KEY, otp TEXT, expires INTEGER, attempts INTEGER, session TEXT);
 CREATE TABLE IF NOT EXISTS admin_credentials(id INTEGER PRIMARY KEY CHECK(id=1), salt TEXT NOT NULL, verifier TEXT NOT NULL, sealed TEXT, expires INTEGER);
 CREATE TABLE IF NOT EXISTS reviews(person INTEGER PRIMARY KEY, credential TEXT UNIQUE);
+CREATE TABLE IF NOT EXISTS removals(seq INTEGER PRIMARY KEY AUTOINCREMENT,owner INTEGER,message INTEGER,UNIQUE(owner,message));
 CREATE TABLE IF NOT EXISTS blocks(owner INTEGER, target INTEGER, PRIMARY KEY(owner,target));`)
 // Migração aditiva: o histórico já existente não vira notificação nova.
 if(!sql("SELECT 1 FROM sqlite_master WHERE type='table' AND name='message_reads'").get()){
  db.exec(`BEGIN IMMEDIATE;
  CREATE TABLE IF NOT EXISTS message_reads(owner INTEGER,peer INTEGER,through_id INTEGER NOT NULL,PRIMARY KEY(owner,peer));
- INSERT OR IGNORE INTO message_reads SELECT recipient,sender,MAX(id) FROM events WHERE kind IN ('text','audio') GROUP BY recipient,sender;
+ INSERT OR IGNORE INTO message_reads SELECT recipient,sender,MAX(id) FROM events WHERE kind IN ('text','audio','image') GROUP BY recipient,sender;
  COMMIT;`)
 }
 db.exec(`CREATE TABLE IF NOT EXISTS push_config(id INTEGER PRIMARY KEY CHECK(id=1),public_key TEXT NOT NULL,private_key TEXT NOT NULL);
@@ -51,10 +52,15 @@ function validSubscription(sub){
   return point.length===65&&point[0]===4&&Buffer.from(auth,'base64url').length===16&&ECDH.convertKey(point,'prime256v1',undefined,undefined,'uncompressed').length===65
  }catch{return false}
 }
+function validImage(body){
+ if(body.length>3000000||!/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(body))return false
+ const bytes=Buffer.from(body.slice(23),'base64')
+ return bytes.length>64&&bytes.readUInt16BE(bytes.length-2)===0xffd9
+}
 function unreadCount(id){
  return sql(`SELECT COUNT(*) AS n FROM events e JOIN people p ON p.id=e.sender JOIN people owner ON owner.id=e.recipient
  LEFT JOIN message_reads r ON r.owner=e.recipient AND r.peer=e.sender
- WHERE e.recipient=? AND e.kind IN ('text','audio') AND e.id>COALESCE(r.through_id,0)
+ WHERE e.recipient=? AND e.kind IN ('text','audio','image') AND NOT EXISTS(SELECT 1 FROM removals WHERE owner=e.recipient AND message=e.id) AND e.id>COALESCE(r.through_id,0)
  AND p.family=owner.family AND p.session IS NOT NULL AND NOT EXISTS
  (SELECT 1 FROM blocks WHERE (owner=e.recipient AND target=e.sender) OR (owner=e.sender AND target=e.recipient))`).get(id).n
 }
@@ -72,6 +78,7 @@ function notifyRecipient(id){
 function erase(id){
  db.exec('BEGIN IMMEDIATE')
  try{
+  sql('DELETE FROM removals WHERE owner=? OR message IN (SELECT id FROM events WHERE sender=? OR recipient=?)').run(id,id,id)
   sql('DELETE FROM events WHERE sender=? OR recipient=?').run(id,id)
   sql('DELETE FROM blocks WHERE owner=? OR target=?').run(id,id)
   sql('DELETE FROM push_subscriptions WHERE owner=?').run(id)
@@ -140,11 +147,11 @@ setInterval(()=>{
  limits.clear()
  passwordAttempts.clear()
  totalPasswordAttempts=0
- sql("DELETE FROM events WHERE kind NOT IN ('text','audio') AND time<?").run(Date.now()-60000)
+ sql("DELETE FROM events WHERE kind NOT IN ('text','audio','image') AND time<?").run(Date.now()-60000)
 },60000).unref()
 export async function handle(req,res){
  res.setHeader('Cache-Control','no-store')
- res.setHeader('Content-Security-Policy',"default-src 'self'; media-src 'self' data: blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+ res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; media-src 'self' data: blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
  res.setHeader('X-Content-Type-Options','nosniff')
  const reply=(v,status=200)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(v))}
  try{
@@ -168,7 +175,7 @@ export async function handle(req,res){
    if((size+=chunk.length)>(admin?1024:req.url==='/avatar'?51000:4200000))return reply(null,413)
    parts.push(chunk)
   }
-  const {code,to,kind,body,after=0,adminSession,name,action,family,username,password,newPassword,subscription,endpoint,through}=JSON.parse(Buffer.concat(parts))
+  const {code,to,kind,body,after=0,removedAfter=0,message,adminSession,name,action,family,username,password,newPassword,subscription,endpoint,through}=JSON.parse(Buffer.concat(parts))
   const now=Date.now()
   if(admin){
    if(action==='password-login'){
@@ -252,6 +259,26 @@ export async function handle(req,res){
    (SELECT 1 FROM blocks WHERE (owner=? AND target=people.id) OR (target=? AND owner=people.id))`
   const params=[user.family,id,id,id]
   const valid=Number.isSafeInteger(to)&&sql('SELECT id FROM people WHERE id=? AND '+allowed).get(to,...params)
+  if(req.url==='/invite'){
+   if(user.family==='@review')return reply(null,403)
+   if(typeof name!=='string'||!name.trim()||name.length>40)return reply(null,400)
+   return reply({invite:cli('convidar',name,user.family)})
+  }
+  if(req.url==='/remove'&&valid&&Number.isSafeInteger(message)){
+   const row=sql(`SELECT sender FROM events WHERE id=? AND kind IN ('text','audio','image')
+    AND ((sender=? AND recipient=?) OR (sender=? AND recipient=?))`).get(message,id,to,to,id)
+   if(!row||!['self','both'].includes(action)||(action==='both'&&row.sender!==id))return reply(null,400)
+   db.exec('BEGIN IMMEDIATE')
+   try{
+    const hide=sql('INSERT OR IGNORE INTO removals(owner,message) VALUES(?,?)')
+    hide.run(id,message)
+    if(action==='both')hide.run(to,message)
+    if(sql('SELECT COUNT(*) AS n FROM removals WHERE message=?').get(message).n===2)
+     sql('DELETE FROM events WHERE id=?').run(message)
+    db.exec('COMMIT')
+   }catch(error){db.exec('ROLLBACK');throw error}
+   return reply(true)
+  }
   if(req.url==='/avatar'){
    // 96 × 96 pixels RGBA em base64, sem metadados ou formato executável.
    if(user.family==='@review')return reply(null,403)
@@ -266,27 +293,29 @@ export async function handle(req,res){
    return reply(true)
   }
   if(req.url==='/read'&&valid&&Number.isSafeInteger(through)&&through>=0){
-   const last=sql("SELECT MAX(id) AS id FROM events WHERE sender=? AND recipient=? AND kind IN ('text','audio') AND id<=?").get(to,id,through).id
+   const last=sql("SELECT MAX(id) AS id FROM events WHERE sender=? AND recipient=? AND kind IN ('text','audio','image') AND id<=?").get(to,id,through).id
    if(last!==null)sql('INSERT INTO message_reads VALUES(?,?,?) ON CONFLICT(owner,peer) DO UPDATE SET through_id=MAX(through_id,excluded.through_id)').run(id,to,last)
    return reply(true)
   }
-  if(req.url==='/sync' && Number.isSafeInteger(after)){
+  if(req.url==='/sync' && Number.isSafeInteger(after)&&Number.isSafeInteger(removedAfter)){
+   const removals=sql('SELECT seq,message FROM removals WHERE owner=? AND seq>? ORDER BY seq LIMIT 100').all(id,removedAfter)
    const people=sql('SELECT id,name,photoVersion,seen>? AS online FROM people WHERE '+allowed+' ORDER BY name').all(now-6000,...params)
-   const counts=sql(`SELECT e.sender,COUNT(*) AS n FROM events e LEFT JOIN message_reads r ON r.owner=e.recipient AND r.peer=e.sender WHERE e.recipient=? AND e.kind IN ('text','audio') AND e.id>COALESCE(r.through_id,0) GROUP BY e.sender`).all(id)
+   const counts=sql(`SELECT e.sender,COUNT(*) AS n FROM events e LEFT JOIN message_reads r ON r.owner=e.recipient AND r.peer=e.sender WHERE e.recipient=? AND e.kind IN ('text','audio','image') AND NOT EXISTS(SELECT 1 FROM removals WHERE owner=e.recipient AND message=e.id) AND e.id>COALESCE(r.through_id,0) GROUP BY e.sender`).all(id)
    const unread=new Map(counts.map(c=>[c.sender,c.n]))
    for(const p of people)p.unread=unread.get(p.id)||0
-   const events=sql(`SELECT * FROM events WHERE id>? AND (CASE WHEN sender=? THEN recipient ELSE sender END) IN (SELECT id FROM people WHERE ${allowed}) AND
-   ((kind IN ('text','audio') AND (recipient=? OR sender=?)) OR
-   (recipient=? AND time>?)) ORDER BY id LIMIT 10`).all(after,id,...params,id,id,id,now-40000)
-   return reply({user,people,events,pushKey:user.family==='@review'?null:vapid.publicKey})
+   const events=sql(`SELECT * FROM events WHERE id>? AND NOT EXISTS(SELECT 1 FROM removals WHERE owner=? AND message=events.id) AND (CASE WHEN sender=? THEN recipient ELSE sender END) IN (SELECT id FROM people WHERE ${allowed}) AND
+   ((kind IN ('text','audio','image') AND (recipient=? OR sender=?)) OR
+   (recipient=? AND time>?)) ORDER BY id LIMIT 10`).all(after,id,id,...params,id,id,id,now-40000)
+   return reply({user,people,events,removals,pushKey:user.family==='@review'?null:vapid.publicKey})
   }
   if(req.url==='/send' && valid
    && typeof body==='string' && body.trim() && (
     kind==='text'&&body.length<=2000 ||
+    kind==='image'&&validImage(body) ||
     kind==='audio'&&/^data:audio\/(webm|mp4|ogg)(;codecs=[\w.,"-]+)?;base64,[a-zA-Z0-9+/=]+$/.test(body) ||
     calls.includes(kind)&&body.length<64000)){
    sql('INSERT INTO events(sender,recipient,kind,body,time) VALUES(?,?,?,?,?)').run(id,to,kind,body,now)
-   if(kind==='text'||kind==='audio')try{notifyRecipient(to)}catch{}
+   if(['text','audio','image'].includes(kind))try{notifyRecipient(to)}catch{}
    return reply(true)
   }
   reply(null,400)

@@ -22,7 +22,8 @@ No iPhone (iOS 16.4 ou superior), instale o Elo na tela inicial, abra pelo ícon
 
 ## Recursos implementados
 
-- Mensagens de texto e emojis em conversas individuais.
+- Mensagens de texto, emojis e imagens. Selecione JPG, PNG ou WebP de até 20 MB e confirme a prévia. O Elo envia JPEG de até 1440 pixels no lado maior.
+- Use ⋯ em uma mensagem para apagar para você. Quem enviou também pode apagar para ambos. A remoção se propaga na próxima sincronização e não alcança cópias já salvas.
 - Gravação e reprodução de recados de áudio.
 - Chamadas de áudio e vídeo por WebRTC.
 - Convites individuais e revogação de acesso pelo administrador.
@@ -42,7 +43,13 @@ npm start
 
 Mantenha o terminal aberto e acesse http://127.0.0.1:3000 no mesmo computador. Para usar o celular, siga a seção [Celulares e rede](#celulares-e-rede).
 
-## Gerar convites pelo navegador
+## Convidar e entrar
+
+Quem já participa abre **Conversas → Convidar**, informa o nome e toca em **Gerar convite**. Compartilhe o link individual em particular. Ele vale 15 minutos e só pode ser usado uma vez. O servidor usa a família de quem convida. Contas de demonstração não podem convidar.
+
+Quem recebe abre o link e toca em **Entrar** ou cola o link na tela de entrada do aplicativo. Um aparelho já conectado mantém a sessão ao abrir o link. Para recuperar um perfil em outro aparelho, peça ao administrador para usar **Vincular aparelho**. Criar um novo perfil não recupera o histórico.
+
+## Administração e primeiro convite
 
 1. Após iniciar ou reiniciar o servidor atualizado, abra [Administrar convites](http://127.0.0.1:3000/admin) no computador do servidor. Em uma instalação HTTPS, acrescente `/admin` ao endereço do Elo.
 2. Entre como **admin** com a sua senha. Na primeira configuração manual, execute `node server.js admin-inicializar` no servidor, com o mesmo usuário e DATA do serviço, para gerar a senha inicial. Guarde-a em um gerenciador de senhas. Se esquecer a senha, no terminal do servidor, na pasta do projeto, execute `node server.js admin` com o mesmo usuário e diretório DATA do serviço. Digite os 8 números no painel e toque em **Entrar**. O código vale por 5 minutos, com até 5 tentativas.
@@ -99,7 +106,7 @@ A interface foi conferida no Chromium em 360 px, com fonte ampliada em até 150%
 
 **Validação pendente** — Confira também a escolha e remoção da foto nas versões nativas para Android e iOS.  O roteiro em dois aparelhos físicos ainda precisa cobrir chamadas, gravação e reprodução de áudio, perda de Wi-Fi, funcionamento em rede local sem internet, notificações em segundo plano e leitores de tela.
 
-Em dois aparelhos, confirme envio nos dois sentidos, emojis, gravação e cancelamento, reprodução cruzada, atender, recusar, desligar e reconectar após perder o Wi-Fi. Repita com leitor de tela e fonte ampliada.
+Em dois aparelhos, confira as margens no iPhone, o convite de participante, a prévia de imagens e a exclusão nos dois modos. Confirme envio nos dois sentidos, emojis, gravação e cancelamento, reprodução cruzada, atender, recusar, desligar e reconectar após perder o Wi-Fi. Repita com leitor de tela e fonte ampliada.
 
 Antes de produção, priorize revisão de segurança, criptografia ponta a ponta com biblioteca auditada, paginação do histórico, limites de armazenamento e testes com idosos. Depois, vinculação de vários dispositivos, TURN autenticado e distribuição móvel. Avalie Bluetooth em um protótipo nativo separado.
 
