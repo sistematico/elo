@@ -4,10 +4,11 @@ import type { Contact, EloEvent } from '../../../shared/types.ts'
 import { startCall } from '../composables/call.ts'
 import { closeChat, contactOf, drafts, isDemo, messages, removeMessage, send, state } from '../composables/elo.ts'
 import { note } from '../composables/notice.ts'
-import { recording, startRecording, stopRecording } from '../composables/recorder.ts'
+import { recorded, recording, startRecording, stopRecording } from '../composables/recorder.ts'
 import { api } from '../lib/api.ts'
 import { IMAGE_ACCEPT, messageJpeg } from '../lib/images.ts'
 import AppIcon from './AppIcon.vue'
+import CloseButton from './CloseButton.vue'
 import ContactAvatar from './ContactAvatar.vue'
 import MessageItem from './MessageItem.vue'
 import ModalDialog from './ModalDialog.vue'
@@ -25,6 +26,22 @@ const faces = useTemplateRef('faces')
 const picker = useTemplateRef('picker')
 
 const conversation = computed(() => messages.value.filter(m => contactOf(m) === id))
+/** Mensagens com o dia que as antecede e a indicação de sequência da mesma pessoa. */
+const timeline = computed(() => conversation.value.map((message, i, list) => {
+  const before = list[i - 1]
+  const day = new Date(message.time).toDateString()
+  const newDay = !before || new Date(before.time).toDateString() !== day
+  return { message, day: newDay ? dayLabel(message.time) : '', follows: !newDay && before.sender === message.sender }
+}))
+function dayLabel(time: number) {
+  const date = new Date(time), today = new Date(), yesterday = new Date()
+  yesterday.setDate(today.getDate() - 1)
+  if (date.toDateString() === today.toDateString()) return 'Hoje'
+  if (date.toDateString() === yesterday.toDateString()) return 'Ontem'
+  const year = date.getFullYear() === today.getFullYear() ? {} : { year: 'numeric' } as const
+  return date.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', ...year })
+}
+const clock = computed(() => `${Math.floor(recorded.value / 60)}:${String(recorded.value % 60).padStart(2, '0')}`)
 const lastId = computed(() => conversation.value.at(-1)?.id ?? 0)
 const toBottom = () => history.value?.scrollTo({ top: history.value.scrollHeight })
 watch(lastId, (now, before) => { if (now > before) toBottom() }, { flush: 'post' })
@@ -132,27 +149,34 @@ async function block() {
         <span id="portrait"><ContactAvatar :person="contact" logo /></span>
         <div>
           <h1 id="name" ref="title" tabindex="-1">{{ contact.name }}</h1>
-          <small id="presence">{{ contact.online ? 'Online' : 'Offline' }}</small>
+          <small id="presence" :class="{ online: contact.online }">{{ contact.online ? 'Online' : 'Offline' }}</small>
         </div>
       </div>
       <div class="chat-actions">
         <button id="phone" title="Ligar" aria-label="Ligar" @click="startCall(id, false)"><AppIcon name="phone" /></button>
         <button id="camera" title="Vídeo" aria-label="Vídeo" @click="startCall(id, true)"><AppIcon name="camera" /></button>
-        <button v-if="!isDemo" id="more" aria-label="Opções da conversa" @click="contactOptions = true">⋮</button>
+        <button v-if="!isDemo" id="more" aria-label="Opções da conversa" @click="contactOptions = true"><AppIcon name="more" /></button>
       </div>
     </div>
 
     <div id="history" ref="history" role="log" aria-label="Histórico da conversa" tabindex="0">
-      <MessageItem
-        v-for="m in conversation" :key="m.id" :message="m" :mine="m.sender === state.me?.id"
-        @options="options(m)" @enlarge="enlarge(m)" @loaded="m.id === lastId && toBottom()"
-      />
+      <div v-if="!conversation.length" class="empty">
+        <AppIcon name="chat" />
+        <p>Envie a primeira mensagem para {{ contact.name }}.</p>
+      </div>
+      <template v-for="{ message: m, day, follows } in timeline" :key="m.id">
+        <p v-if="day" class="day"><span>{{ day }}</span></p>
+        <MessageItem
+          :class="{ follows }" :message="m" :mine="m.sender === state.me?.id"
+          @options="options(m)" @enlarge="enlarge(m)" @loaded="m.id === lastId && toBottom()"
+        />
+      </template>
     </div>
 
     <div v-show="facesOpen" id="faces" ref="faces">
       <button v-for="face in FACES" :key="face" @click="addFace(face)">{{ face }}</button>
     </div>
-    <div class="writer">
+    <div class="writer" :class="{ recording }">
       <form id="compose" :hidden="recording" @submit.prevent="submit">
         <button id="emoji" type="button" aria-label="Carinhas" aria-controls="faces" :aria-expanded="facesOpen" @click="toggleFaces"><AppIcon name="smile" /></button>
         <button id="attach" type="button" aria-label="Enviar imagem" :disabled="attaching" @click="picker?.click()"><AppIcon name="image" /></button>
@@ -161,31 +185,35 @@ async function block() {
         <button id="send" aria-label="Enviar" :hidden="!typing" :disabled="sending"><AppIcon name="send" /></button>
       </form>
       <div class="record-actions">
+        <template v-if="recording">
+          <span class="recording-time"><span class="visually-hidden">Gravando </span>{{ clock }}</span>
+          <button id="cancel" class="secondary" @click="stopRecording(false)"><AppIcon name="trash" />Cancelar</button>
+        </template>
         <button id="record" :hidden="typing && !recording" @click="recording ? stopRecording(true) : startRecording(id)">
-          <AppIcon name="microphone" /><span>{{ recording ? 'Enviar áudio' : 'Gravar áudio' }}</span>
+          <AppIcon :name="recording ? 'send' : 'microphone'" /><span>{{ recording ? 'Enviar áudio' : 'Gravar áudio' }}</span>
         </button>
-        <button v-if="recording" id="cancel" @click="stopRecording(false)">Cancelar</button>
       </div>
     </div>
 
     <ModalDialog id="contact-options" v-model="contactOptions" aria-label="Opções da conversa">
-      <form method="dialog"><button aria-label="Fechar">×</button></form>
-      <button id="block" @click="block">Bloquear contato</button>
+      <CloseButton />
+      <h2>{{ contact.name }}</h2>
+      <button id="block" class="danger" @click="block"><AppIcon name="block" />Bloquear contato</button>
       <p>Para denunciar abuso, procure o administrador da família.</p>
     </ModalDialog>
     <ModalDialog id="message-options" v-model="optionsOpen" aria-label="Apagar mensagem">
       <h2>Apagar mensagem?</h2>
       <button id="only-me" @click="remove('self')">Apagar para mim</button>
-      <button v-if="selected?.sender === state.me?.id" id="both" @click="remove('both')">Apagar para ambos</button>
-      <form method="dialog"><button>Cancelar</button></form>
+      <button v-if="selected?.sender === state.me?.id" id="both" class="danger" @click="remove('both')">Apagar para ambos</button>
+      <form method="dialog"><button class="secondary">Cancelar</button></form>
     </ModalDialog>
     <ModalDialog id="preview" v-model="previewOpen" aria-labelledby="preview-name">
       <h2 id="preview-name">Enviar para {{ contact.name }}?</h2>
       <img v-if="previewOpen" id="preview-image" :src="preview" alt="Prévia da imagem">
-      <form method="dialog"><button>Cancelar</button><button id="confirm-image" type="button" @click="sendImage">Enviar</button></form>
+      <form method="dialog" class="pair"><button class="secondary">Cancelar</button><button id="confirm-image" type="button" @click="sendImage"><AppIcon name="send" />Enviar</button></form>
     </ModalDialog>
     <ModalDialog id="picture" v-model="pictureOpen" aria-label="Imagem da conversa">
-      <form method="dialog"><button>Fechar</button></form>
+      <CloseButton />
       <img v-if="pictureOpen" :src="enlarged?.body" alt="Imagem da conversa">
     </ModalDialog>
   </section>

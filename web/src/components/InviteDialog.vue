@@ -3,6 +3,8 @@ import { nextTick, ref, useTemplateRef, watch } from 'vue'
 import { state } from '../composables/elo.ts'
 import { api } from '../lib/api.ts'
 import { inviteLink, localOnly } from '../lib/links.ts'
+import AppIcon from './AppIcon.vue'
+import CloseButton from './CloseButton.vue'
 import ModalDialog from './ModalDialog.vue'
 
 const open = defineModel<boolean>({ required: true })
@@ -53,6 +55,7 @@ async function share() {
 
 <template>
   <ModalDialog id="invitation" v-model="open" aria-labelledby="invite-title">
+    <CloseButton />
     <h2 id="invite-title">Convidar para a família</h2>
     <p id="family-name">Família {{ state.me?.family }}</p>
     <form v-if="!link" id="generate" @submit.prevent="generate">
@@ -62,10 +65,9 @@ async function share() {
     <div v-else id="generated">
       <p>Envie este link só para <strong id="guest-name">{{ name }}</strong>. Ele vale por 15 minutos e funciona uma vez.</p>
       <input id="invite-link" ref="linkInput" readonly :value="link" aria-label="Link do convite">
-      <button v-if="canShare" id="share" @click="share">Compartilhar</button>
-      <button id="copy-link" ref="copyButton" @click="copy">Copiar link</button>
+      <button v-if="canShare" id="share" @click="share"><AppIcon name="share" />Compartilhar</button>
+      <button id="copy-link" ref="copyButton" :class="{ secondary: canShare }" @click="copy"><AppIcon name="copy" />Copiar link</button>
     </div>
     <p id="invite-status" role="status">{{ status }}</p>
-    <form method="dialog"><button>Fechar</button></form>
   </ModalDialog>
 </template>

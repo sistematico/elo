@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef } from 'vue'
 import type { AdminPerson, AdminResult } from '../../shared/types.ts'
+import AppIcon from './components/AppIcon.vue'
 import { inviteLink, localOnly } from './lib/links.ts'
 
 type Action = 'password-login' | 'unlock' | 'list' | 'invite' | 'relink' | 'remove' | 'erase' | 'change-password' | 'logout'
@@ -116,8 +117,11 @@ async function copy() {
   }
 }
 
-const status = (p: AdminPerson) =>
-  p.active ? 'Ativo' : !p.pending ? 'Revogado' : p.expires > Date.now() ? 'Convite pendente' : 'Convite vencido'
+function status(p: AdminPerson) {
+  if (p.active) return { text: 'Ativo', tone: 'good' }
+  if (!p.pending) return { text: 'Revogado', tone: '' }
+  return p.expires > Date.now() ? { text: 'Convite pendente', tone: 'wait' } : { text: 'Convite vencido', tone: '' }
+}
 const removeLabel = (p: AdminPerson) => p.active ? 'Remover acesso' : 'Cancelar convite'
 
 function relink(p: AdminPerson) {
@@ -137,7 +141,7 @@ onBeforeUnmount(() => removeEventListener('pagehide', reset))
 <template>
   <header><img src="/icon.png" width="48" height="48" alt=""><span class="brand">Elo</span><small>Administração</small></header>
   <section class="content-page admin-page">
-    <a class="back-link" href="/">‹ Voltar ao Elo</a>
+    <a class="back-link" href="/"><AppIcon name="back" />Voltar ao Elo</a>
     <h1>Área do administrador</h1>
     <div id="notice" role="alert">{{ notice }}</div>
 
@@ -171,17 +175,19 @@ onBeforeUnmount(() => removeEventListener('pagehide', reset))
           <template v-if="localOnly()">Este link só abre neste computador. Para celulares, use o endereço HTTPS da família.</template>
         </p>
         <input id="link" ref="linkInput" readonly :value="invite.link" aria-label="Convite gerado">
-        <button id="copy" @click="copy">{{ copied ? 'Link copiado' : 'Copiar link' }}</button>
+        <button id="copy" @click="copy"><AppIcon name="copy" />{{ copied ? 'Link copiado' : 'Copiar link' }}</button>
       </div>
       <h2>Pessoas e convites</h2>
       <div id="people">
         <article v-for="p in people" :key="p.id">
-          <strong>{{ p.name }}</strong>
-          <small>{{ p.family }} • {{ status(p) }}</small>
+          <div class="person-info">
+            <div><strong>{{ p.name }}</strong><small>Família {{ p.family }}</small></div>
+            <span class="badge" :class="status(p).tone">{{ status(p).text }}</span>
+          </div>
           <div class="person-actions">
-            <button v-if="p.active" class="relink" @click="relink(p)">Vincular aparelho</button>
-            <button v-if="p.active || p.pending" @click="remove(p)">{{ removeLabel(p) }}</button>
-            <button @click="erase(p)">Excluir dados</button>
+            <button v-if="p.active" class="secondary" @click="relink(p)">Vincular aparelho</button>
+            <button v-if="p.active || p.pending" class="secondary" @click="remove(p)">{{ removeLabel(p) }}</button>
+            <button class="danger-text" @click="erase(p)">Excluir dados</button>
           </div>
         </article>
       </div>
@@ -193,7 +199,7 @@ onBeforeUnmount(() => removeEventListener('pagehide', reset))
           <button :disabled="busy">Salvar nova senha</button>
         </form>
       </details>
-      <button id="lock" @click="logout">Sair da administração</button>
+      <button id="lock" class="secondary" @click="logout"><AppIcon name="leave" />Sair da administração</button>
     </div>
   </section>
 </template>

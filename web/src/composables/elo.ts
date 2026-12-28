@@ -10,8 +10,6 @@ export const state = reactive({
   me: undefined as Me | undefined,
   people: [] as Contact[],
   peer: undefined as number | undefined,
-  /** Última conversa aberta, para devolver o foco à lista. */
-  previousPeer: undefined as number | undefined,
   pushKey: null as string | null,
 })
 // Referências rasas: os corpos podem ter megabytes de áudio ou imagem.
@@ -44,7 +42,6 @@ export function openChat(id: number) {
 }
 
 export function closeChat() {
-  state.previousPeer = state.peer
   state.peer = undefined
 }
 

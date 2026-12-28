@@ -5,6 +5,9 @@ import { note } from '../composables/notice.ts'
 import { pushActive, pushBusy, pushReady, togglePush } from '../composables/push.ts'
 import { api } from '../lib/api.ts'
 import { avatarPixels, IMAGE_ACCEPT } from '../lib/images.ts'
+import AppIcon from './AppIcon.vue'
+import CloseButton from './CloseButton.vue'
+import ContactAvatar from './ContactAvatar.vue'
 import InstallButton from './InstallButton.vue'
 import ModalDialog from './ModalDialog.vue'
 
@@ -47,18 +50,23 @@ async function deleteAccount() {
 
 <template>
   <ModalDialog id="settings" v-model="open" aria-labelledby="settings-title">
-    <form method="dialog"><button aria-label="Fechar">×</button></form>
+    <CloseButton />
     <h2 id="settings-title">Minha conta</h2>
-    <div v-if="!isDemo" id="profile">
-      <p>Foto de perfil visível para seus contatos.</p>
-      <input id="file" ref="picker" hidden type="file" :accept="IMAGE_ACCEPT" @change="chosen">
-      <button id="choose" :disabled="busy" @click="picker?.click()">Escolher foto</button>
-      <button v-if="state.me?.photoVersion" id="remove" :disabled="busy" @click="savePhoto()">Remover foto</button>
+    <div v-if="state.me" class="profile-card">
+      <ContactAvatar :person="state.me" />
+      <div><strong>{{ state.me.name }}</strong><small v-if="!isDemo">Família {{ state.me.family }}</small></div>
     </div>
-    <button v-if="pushReady" id="notifications" :disabled="pushBusy" @click="notifications">{{ pushActive ? 'Desativar notificações' : 'Ativar notificações' }}</button>
-    <div id="options"><InstallButton /></div>
-    <a href="/admin">Área do administrador</a>
-    <a href="/privacidade">Privacidade e suporte</a>
-    <button v-if="!isDemo" id="delete" @click="deleteAccount">Excluir minha conta</button>
+    <div v-if="!isDemo" id="profile">
+      <input id="file" ref="picker" hidden type="file" :accept="IMAGE_ACCEPT" @change="chosen">
+      <button id="choose" class="row" :disabled="busy" aria-describedby="photo-help" @click="picker?.click()">
+        <AppIcon name="image" /><span>Escolher foto<small id="photo-help">Visível para seus contatos</small></span>
+      </button>
+      <button v-if="state.me?.photoVersion" id="remove" class="row" :disabled="busy" @click="savePhoto()"><AppIcon name="close" />Remover foto</button>
+    </div>
+    <button v-if="pushReady" id="notifications" class="row" :disabled="pushBusy" @click="notifications"><AppIcon name="bell" />{{ pushActive ? 'Desativar notificações' : 'Ativar notificações' }}</button>
+    <div id="options"><InstallButton class="row" /></div>
+    <a class="row" href="/admin"><AppIcon name="person" />Área do administrador</a>
+    <a class="row" href="/privacidade"><AppIcon name="shield" />Privacidade e suporte</a>
+    <button v-if="!isDemo" id="delete" class="row" @click="deleteAccount"><AppIcon name="trash" />Excluir minha conta</button>
   </ModalDialog>
 </template>

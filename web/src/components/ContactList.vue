@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUpdate, onMounted, onUpdated, ref, useTemplateRef } from 'vue'
+import { computed, onBeforeUpdate, onUpdated, ref, useTemplateRef, watch } from 'vue'
 import type { Contact } from '../../../shared/types.ts'
 import { isDemo, latest, openChat, state } from '../composables/elo.ts'
+import AppIcon from './AppIcon.vue'
 import ContactAvatar from './ContactAvatar.vue'
 import InviteDialog from './InviteDialog.vue'
 
@@ -26,7 +27,7 @@ function focusContact(id: string | number) {
   ;(button ?? title.value)?.focus()
 }
 // Ao voltar da conversa e ao reordenar a lista, quem usa teclado continua no mesmo contato.
-onMounted(() => { if (state.previousPeer) focusContact(state.previousPeer) })
+watch(() => state.peer, (now, before) => { if (!now && before) focusContact(before) }, { flush: 'post' })
 let focused: string | undefined
 onBeforeUpdate(() => { focused = (document.activeElement as HTMLElement | null)?.dataset.contact })
 onUpdated(() => { if (focused && (document.activeElement as HTMLElement | null)?.dataset.contact !== focused) focusContact(focused) })
@@ -36,14 +37,23 @@ onUpdated(() => { if (focused && (document.activeElement as HTMLElement | null)?
   <section id="family">
     <div class="family-title">
       <h1 ref="title" tabindex="-1">Conversas</h1>
-      <button v-if="!isDemo" id="invite" @click="inviting = true">＋ Convidar</button>
+      <button v-if="!isDemo" id="invite" @click="inviting = true"><AppIcon name="plus" />Convidar</button>
     </div>
     <div id="list" ref="list">
-      <p v-if="!contacts.length" class="empty-contacts">Quando outra pessoa entrar, ela aparecerá aqui.</p>
-      <button v-for="p in contacts" :key="p.id" class="contact" :data-contact="p.id" @click="openChat(p.id)">
-        <ContactAvatar :person="p" />
-        <span>{{ p.name }} <small :class="p.unread ? 'unread' : p.online ? 'online' : 'offline'">{{ status(p) }}</small></span>
-        <time v-if="p.last">{{ time(p.last.time) }}</time>
+      <div v-if="!contacts.length" class="empty empty-contacts">
+        <AppIcon name="chat" />
+        <p>Quando outra pessoa entrar, ela aparecerá aqui.</p>
+      </div>
+      <button v-for="p in contacts" :key="p.id" class="contact" :data-contact="p.id" :aria-current="p.id === state.peer || undefined" @click="openChat(p.id)">
+        <span class="contact-photo" :class="{ online: p.online }"><ContactAvatar :person="p" /></span>
+        <span class="contact-text">
+          <strong>{{ p.name }}</strong>{{ ' ' }}<small :class="{ unread: p.unread }">{{ status(p) }}</small>
+          <span v-if="p.online && (p.unread || p.last)" class="visually-hidden">Online</span>
+        </span>
+        <span class="contact-side">
+          <time v-if="p.last">{{ time(p.last.time) }}</time>
+          <span v-if="p.unread" class="count" aria-hidden="true">{{ p.unread > 99 ? '99+' : p.unread }}</span>
+        </span>
       </button>
     </div>
     <InviteDialog v-model="inviting" />

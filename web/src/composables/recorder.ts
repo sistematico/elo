@@ -6,6 +6,9 @@ import { note } from './notice.ts'
 
 const LIMIT_MS = 60000
 export const recording = ref(false)
+/** Segundos gravados até agora. */
+export const recorded = ref(0)
+let clock: ReturnType<typeof setInterval> | undefined
 let current: { recorder: MediaRecorder; stream: MediaStream; timer: ReturnType<typeof setTimeout>; save: boolean } | undefined
 
 export function stopRecording(save: boolean) {
@@ -15,6 +18,7 @@ export function stopRecording(save: boolean) {
   current = undefined
   recording.value = false
   clearTimeout(timer)
+  clearInterval(clock)
   recorder.stop()
   release(stream)
 }
@@ -38,6 +42,9 @@ export async function startRecording(to: number) {
     recorder.start()
     current = session
     recording.value = true
+    const started = Date.now()
+    recorded.value = 0
+    clock = setInterval(() => { recorded.value = Math.floor((Date.now() - started) / 1000) }, 250)
   } catch {
     release(stream)
     note('Confira a permissão do microfone.')

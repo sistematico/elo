@@ -39,7 +39,7 @@ async function largeText(page: Page) {
   assert.ok(await fits(page), 'A página não cabe em 360 px com fonte ampliada')
 }
 async function shot(page: Page, name: string) {
-  if (process.env.ELO_SHOTS) await page.screenshot({ path: join(process.env.ELO_SHOTS, name + '.png') })
+  if (process.env.ELO_SHOTS) await page.screenshot({ animations: 'disabled', path: join(process.env.ELO_SHOTS, name + '.png') })
 }
 
 async function run() {
@@ -179,6 +179,10 @@ async function run() {
     assert.equal(await sender.isVisible('#compose'), true)
     await sender.locator('#record').click()
     await sender.locator('#cancel').waitFor()
+    for (const button of ['#cancel', '#record']) {
+      const box = await sender.locator(button).boundingBox()
+      assert.ok(box && box.height >= 44 && box.height < 100 && box.width > box.height, 'Botão deformado: ' + button)
+    }
     await shot(sender, 'gravacao')
     await sender.waitForTimeout(1200)
     await sender.locator('#record').click()
@@ -190,6 +194,8 @@ async function run() {
     // Chamadas de vídeo e áudio entre as duas sessões
     for (const [button, video] of [['#camera', true], ['#phone', false]] as const) {
       await sender.locator(button).click()
+      await relative.locator('#accept').waitFor()
+      if (!video) await shot(relative, 'chamada-recebida')
       await relative.locator('#accept').click()
       for (const tab of [sender, relative]) {
         await tab.getByRole('heading', { name: /Em chamada/ }).waitFor()
@@ -203,6 +209,14 @@ async function run() {
 
     await sender.setViewportSize({ width: 402, height: 874 })
     await sender.evaluate(() => { document.documentElement.style.fontSize = '100%' })
+    await shot(sender, 'conversa-celular')
+    // Tela larga: lista e conversa lado a lado
+    await sender.setViewportSize({ width: 1280, height: 800 })
+    assert.ok(await sender.isVisible('#family') && await sender.isVisible('#history'))
+    assert.equal(await sender.isVisible('#back'), false)
+    await shot(sender, 'conversa-computador')
+    await sender.setViewportSize({ width: 402, height: 874 })
+    assert.equal(await sender.isVisible('#family'), false)
     assert.ok(await sender.locator('#record').evaluate(el => innerWidth - el.getBoundingClientRect().right >= 18))
     await relative.locator('#back').click()
     await relative.locator('#account').click()

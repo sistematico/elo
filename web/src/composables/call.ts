@@ -1,5 +1,5 @@
 import { reactive, shallowRef, watch } from 'vue'
-import type { CallKind, EloEvent } from '../../../shared/types.ts'
+import type { CallKind, Contact, EloEvent } from '../../../shared/types.ts'
 import { release } from '../lib/media.ts'
 import { person, send, state } from './elo.ts'
 import { note } from './notice.ts'
@@ -19,7 +19,9 @@ interface Signal {
   data?: RTCSessionDescriptionInit
 }
 
-export const callView = reactive({ open: false, title: '', video: false, canAccept: false })
+export const callView = reactive({
+  open: false, status: '', video: false, canAccept: false, connected: false, person: undefined as Contact | undefined,
+})
 export const localStream = shallowRef<MediaStream>()
 export const remoteStream = shallowRef<MediaStream>()
 let call: Call | undefined
@@ -51,15 +53,16 @@ function begin(id: number, video: boolean, key: string = crypto.randomUUID(), of
   const c: Call = { id, video, key, offer, pc, timer }
   call = c
   Object.assign(callView, {
-    open: true, video, canAccept: !!offer,
-    title: person(id)?.name + (video ? ' • Vídeo' : ' • Áudio') + (offer ? ' chamando…' : ' • Ligando…'),
+    open: true, video, canAccept: !!offer, connected: false, person: person(id),
+    status: offer ? `Chamada de ${video ? 'vídeo' : 'áudio'} recebida` : 'Ligando…',
   })
   pc.ontrack = event => { remoteStream.value = event.streams[0] }
   pc.onconnectionstatechange = () => {
     if (call !== c) return
     if (pc.connectionState === 'connected') {
       clearTimeout(timer)
-      callView.title = 'Em chamada • ' + person(id)?.name
+      callView.connected = true
+      callView.status = 'Em chamada'
     }
     if (pc.connectionState === 'failed') endCall()
   }
@@ -67,6 +70,7 @@ function begin(id: number, video: boolean, key: string = crypto.randomUUID(), of
 }
 
 async function connect(c: Call) {
+  if (callView.canAccept) callView.status = 'Conectando…'
   callView.canAccept = false
   const { pc } = c
   try {

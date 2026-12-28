@@ -34,6 +34,14 @@ As rotas da API são POST na raiz (`/sync`, `/send`...). Rota nova exige atualiz
 
 Os `id` do HTML são usados por `web/src/style.css` e por `tests/pwa.ts`. Alguns estilos dependem do atributo `hidden`, por isso o compositor usa `:hidden` em vez de `v-show`.
 
+## Aparência
+
+- Cores, sombras e raios vêm das variáveis no início de `web/src/style.css`. Não use cores soltas nos componentes.
+- O botão padrão é a ação principal. Use `.secondary`, `.danger`, `.danger-text`, `.row` e `.icon-button` para os demais. Vermelho cheio só para ações destrutivas ou desligar.
+- Símbolos vêm de `AppIcon.vue`, não de caracteres como ⋮ ou ×. Botão só com ícone precisa de `aria-label`.
+- Abaixo de 64rem de largura aparece uma tela por vez. Acima, lista e conversa ficam lado a lado. As duas usam os mesmos componentes.
+- Ao mudar a aparência, gere capturas com `ELO_SHOTS=pasta bun run test:pwa` e olhe cada uma. Os testes não percebem tudo.
+
 ## Segurança e privacidade
 
 - Valide sessão e destinatário no servidor. Nunca confie no remetente informado pelo cliente. Use `visibleTo` para decidir quem é contato.

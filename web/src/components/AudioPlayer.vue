@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import { note } from '../composables/notice.ts'
+import AppIcon from './AppIcon.vue'
 
 defineProps<{ src: string }>()
 const audio = useTemplateRef('audio')
@@ -40,8 +41,8 @@ onBeforeUnmount(() => audio.value?.pause())
 <template>
   <div class="player">
     <audio ref="audio" preload="metadata" :src="src" @play="refresh" @pause="refresh" @timeupdate="refresh" @durationchange="refresh"></audio>
-    <button :aria-label="paused ? 'Reproduzir áudio' : 'Pausar áudio'" @click="toggle">{{ paused ? '▶' : 'Ⅱ' }}</button>
-    <input type="range" min="0" step="0.1" :max="duration" :value="position" :disabled="!duration" aria-label="Posição do áudio" @input="seek">
+    <button :aria-label="paused ? 'Reproduzir áudio' : 'Pausar áudio'" @click="toggle"><AppIcon :name="paused ? 'play' : 'pause'" /></button>
+    <input type="range" min="0" step="0.1" :max="duration" :value="position" :style="{ '--played': duration ? position / duration * 100 + '%' : '0%' }" :disabled="!duration" aria-label="Posição do áudio" @input="seek">
     <span>{{ clock }}</span>
   </div>
 </template>
