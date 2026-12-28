@@ -64,8 +64,8 @@ jobs:
             client=(sshpass -e "${client[@]}")
           fi
           host="$SSH_USER@23.94.50.176"
-          if ! "${client[@]}" "$host" 'test -w /var/www/elo.paxa.dev/releases && grep -q ^ExecStart=/usr/local/bin/bun /etc/systemd/system/elo.service && test -x /usr/local/bin/bun && sudo -n -l /usr/bin/systemctl restart elo.service >/dev/null'; then
-            echo "::error::Execute bash deploy/bootstrap.sh no computador com acesso root a psique."
+          if ! "${client[@]}" "$host" 'bash -s' < deploy/check.sh; then
+            echo "::error::VPS não preparada (motivo acima). Execute bash deploy/bootstrap.sh no computador com acesso root a psique."
             exit 1
           fi
           bash deploy/package.sh "$RUNNER_TEMP/elo.tar.gz"

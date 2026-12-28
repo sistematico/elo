@@ -1,21 +1,24 @@
+# Modelo preenchido por deploy/setup.sh.
 [Unit]
 Description=Elo
 After=network.target
 
 [Service]
-User=elo
-Group=elo
+User=@USER@
+Group=@GROUP@
+# O systemd ajusta o dono de /var/lib/elo quando o usuário muda.
 StateDirectory=elo
 StateDirectoryMode=0700
 WorkingDirectory=/var/www/elo.paxa.dev/releases/current
 Environment=NODE_ENV=production PORT=3187 DATA=/var/lib/elo PUBLIC_ORIGIN=https://elo.paxa.dev BUN_RUNTIME_TRANSPILER_CACHE_PATH=0
 EnvironmentFile=/var/www/elo.paxa.dev/releases/current/release.env
-ExecStart=/usr/local/bin/bun server/index.ts
+ExecStart=@BUN@ server/index.ts
 Restart=on-failure
 RestartSec=3
 NoNewPrivileges=yes
 PrivateTmp=yes
-ProtectHome=yes
+# O Bun fica na pasta do usuário.
+ProtectHome=read-only
 ProtectSystem=strict
 UMask=0077
 

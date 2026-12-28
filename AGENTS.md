@@ -47,6 +47,10 @@ Os `id` do HTML são usados por `web/src/style.css` e por `tests/pwa.ts`. Alguns
 
 Altere `server/schema.ts`, execute `bun run db:generate -- --name descricao`, revise o SQL e versione `drizzle/`. As migrações são aplicadas ao iniciar. Não edite migrações publicadas nem `adoptLegacy`, que prepara bancos anteriores ao Drizzle. A migração inicial usa `IF NOT EXISTS` de propósito. O deploy não reverte o banco, então prefira mudanças que a versão anterior também aceite.
 
+## Produção
+
+O serviço roda na VPS com o usuário `nginx` e o Bun em `~nginx/.bun/bin/bun`. Não exija Bun em `/usr/local` nem outro usuário. `deploy/elo.service` é um modelo preenchido por `deploy/setup.sh`: mudanças nele só valem após `bash deploy/bootstrap.sh nginx`. O push em `main` publica apenas o aplicativo.
+
 ## Antes de concluir
 
 1. Execute `bun run test` (tipos, compilação e testes).

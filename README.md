@@ -219,15 +219,16 @@ open Elo.xcodeproj
 
 > **Migração de Node.js para Bun** — Faça uma vez, antes do primeiro push em main com esta versão. Até lá o workflow para antes de publicar e a versão atual continua no ar.
 >
-> 1. Em psique, instale o Bun em `/usr/local/bin/bun` como arquivo legível por todos, não como link para a pasta de um usuário. O serviço não enxerga `/root` nem `/home`. Confira com `sudo -u elo /usr/local/bin/bun --version`.
-> 2. Pare o serviço, copie `/var/lib/elo` para um local protegido e inicie de novo.
-> 3. No computador com acesso root, com as mudanças já em um commit local, execute `bash deploy/bootstrap.sh nginx`. Ele compila a interface, troca o serviço e publica.
+> 1. Em psique, confirme que o usuário `nginx` tem o Bun 1.5 ou superior em `~/.bun/bin/bun`. Não é preciso instalar em outro lugar.
+> 2. No computador com acesso root, com as mudanças já em um commit local, execute `bash deploy/bootstrap.sh nginx`. Ele confere o Bun, guarda o banco e o serviço anteriores em `/root/elo-antes-do-bun.*`, troca o serviço e publica. O Elo fica fora do ar por alguns segundos.
 >
-> Nesta primeira troca o retorno automático não funciona, pois a versão anterior depende do serviço em Node.js. Para voltar, restaure `ExecStart=/usr/bin/node server.js` em `/etc/systemd/system/elo.service`, execute `systemctl daemon-reload`, aponte `releases/current` para a versão anterior e reinicie. O banco continua compatível com ela.
+> Nesta primeira troca o retorno automático não funciona, pois a versão anterior depende do serviço em Node.js. Para voltar, copie o `elo.service` guardado para `/etc/systemd/system/`, execute `systemctl daemon-reload`, aponte `releases/current` para a versão anterior e reinicie. O banco atual continua compatível com ela.
+
+O serviço roda com o usuário de deploy (`nginx`) e o Bun dele. Um `bun upgrade` feito por esse usuário vale para o Elo no próximo reinício. O usuário `nginx` também passa a ser dono de `/var/lib/elo`, então qualquer outro site ou processo que rode com ele consegue ler o banco.
 
 O workflow `.github/workflows/deploy.yml` usa push em main ou execução manual em Actions → Elo web. Os jobs de Android e iOS compilam separadamente, sem assinatura de distribuição. O job web exige testes aprovados e envia o servidor, as migrações, a interface compilada e as dependências de produção, reunidos por `deploy/package.sh`. O SQLite e os segredos ficam em /var/lib/elo entre versões.
 
-1. Aponte o DNS para a VPS psique (23.94.50.176). Verifique as portas públicas 80 e 443, Nginx com /etc/nginx/sites.d ou /etc/nginx/conf.d, Certbot com o plugin DNS da Cloudflare, Bun 1.5+ em /usr/local/bin/bun, systemd, curl, tar e flock. Em SELinux, confirme a permissão do Nginx para conectar ao backend em 127.0.0.1:3187. Mantenha essa porta interna.
+1. Aponte o DNS para a VPS psique (23.94.50.176). Verifique as portas públicas 80 e 443, Nginx com /etc/nginx/sites.d ou /etc/nginx/conf.d, Certbot com o plugin DNS da Cloudflare, Bun 1.5+ na pasta do usuário de deploy (~/.bun/bin/bun), systemd, curl, tar e flock. Em SELinux, confirme a permissão do Nginx para conectar ao backend em 127.0.0.1:3187. Mantenha essa porta interna.
 2. Use PROJECT_PATH=/var/www/elo.paxa.dev (valor padrão). Configure os Secrets SSH_USER, SSH_PORT e SSH_PASS (ou SSH_KEY). A chave pública de host em deploy/known_hosts veio do cadastro SSH de psique. Se houver rotação, confirme a nova chave pelo console da VPS antes de atualizá-la.
 3. Na primeira instalação, execute o comando abaixo no computador que acessa `root@psique` com chave SSH. Informe apenas o nome do usuário Linux correspondente a SSH_USER. O script instala o serviço, configura o Nginx e Certbot, valida o sudoers e publica o checkout local. Use uma cópia limpa e revisada do repositório. A chave SSH de root permanece no computador.
 
@@ -243,7 +244,7 @@ O arquivo preferencial é `/etc/nginx/sites.d/70-elo.paxa.dev.conf`. A configura
 O exemplo em [deploy/elo.sudoers.example](deploy/elo.sudoers.example) permite apenas o comando de reinício do Elo. O instalador substitui o usuário de exemplo, valida a regra com visudo e instala /etc/sudoers.d/elo como root:root com modo 0440. Para instalar apenas a regra a partir de um checkout confiável na VPS, execute como root `bash deploy/install-sudoers.sh usuario_de_deploy`. Confira as demais permissões com `sudo -l -U usuario_de_deploy`. O script não restringe permissões concedidas por outros arquivos.
 
 4. Para deploys normais basta permissão de escrita em /var/www/elo.paxa.dev/releases e sudo sem senha restrito a `/usr/bin/systemctl restart elo.service`. Não conceda sudo irrestrito ao robô. Revise as configurações de produção e a renovação do certificado. Alterações em deploy/elo.service ou deploy/elo.conf após a instalação exigem reaplicar setup.sh. Proteja main e o ambiente production no GitHub.
-5. Confira `curl -fsS https://elo.paxa.dev/health` e compare version com o SHA da publicação. O script tenta voltar ao link da versão anterior em caso de falha no teste HTTPS. Não reverte o banco. Faça backup SQLite consistente antes de migrações. Diagnóstico na VPS com `sudo journalctl -u elo.service -n 60`. Na pasta da versão ativa, execute `sudo -u elo env DATA=/var/lib/elo /usr/local/bin/bun server/index.ts admin` e use o código em /admin. Não compartilhe o código.
+5. Confira `curl -fsS https://elo.paxa.dev/health` e compare version com o SHA da publicação. O script tenta voltar ao link da versão anterior em caso de falha no teste HTTPS. Não reverte o banco. Faça backup SQLite consistente antes de migrações. Diagnóstico na VPS com `sudo journalctl -u elo.service -n 60`. Na pasta da versão ativa, execute `sudo -u nginx env DATA=/var/lib/elo ~nginx/.bun/bin/bun server/index.ts admin` e use o código em /admin. Não compartilhe o código.
 6. Revise o texto em /privacidade com o responsável pelo serviço antes da distribuição pública, incluindo identificação, canal externo de denúncias e exclusão, retenção de backups e registros do proxy. Teste acessibilidade e chamadas em aparelhos reais.
 
 ### Credenciais de demonstração das lojas
@@ -252,13 +253,13 @@ No servidor, ative somente durante a avaliação. O comando troca as duas creden
 
 ```sh
 cd /var/www/elo.paxa.dev/releases/current
-sudo -u elo env DATA=/var/lib/elo /usr/local/bin/bun server/index.ts revisao ativar
+sudo -u nginx env DATA=/var/lib/elo ~nginx/.bun/bin/bun server/index.ts revisao ativar
 ```
 
 Abra /var/lib/elo/review.txt de forma privada na VPS. Cada linha corresponde a um perfil de teste reutilizável. Forneça os códigos apenas nos campos privados de revisão. Use um por aparelho. Um novo login encerra a sessão anterior daquele perfil. Os dois perfis só podem conversar entre si. Nunca use dados reais. Para encerrar o acesso e limpar a demonstração, execute na mesma pasta
 
 ```sh
-sudo -u elo env DATA=/var/lib/elo /usr/local/bin/bun server/index.ts revisao desativar
+sudo -u nginx env DATA=/var/lib/elo ~nginx/.bun/bin/bun server/index.ts revisao desativar
 ```
 
 ## Instalar o Elo por APK sem publicar no Google Play
