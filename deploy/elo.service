@@ -8,9 +8,9 @@ Group=elo
 StateDirectory=elo
 StateDirectoryMode=0700
 WorkingDirectory=/var/www/elo.paxa.dev/releases/current
-Environment=NODE_ENV=production PORT=3187 DATA=/var/lib/elo PUBLIC_ORIGIN=https://elo.paxa.dev
+Environment=NODE_ENV=production PORT=3187 DATA=/var/lib/elo PUBLIC_ORIGIN=https://elo.paxa.dev BUN_RUNTIME_TRANSPILER_CACHE_PATH=0
 EnvironmentFile=/var/www/elo.paxa.dev/releases/current/release.env
-ExecStart=/usr/bin/node server.js
+ExecStart=/usr/local/bin/bun server/index.ts
 Restart=on-failure
 RestartSec=3
 NoNewPrivileges=yes

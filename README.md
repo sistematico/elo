@@ -31,17 +31,45 @@ No iPhone (iOS 16.4 ou superior), instale o Elo na tela inicial, abra pelo ícon
 
 ## Comece no computador
 
-O projeto usa JavaScript, Node.js e SQLite. Use Node.js 24 ou superior. Instale as dependências do servidor com `npm ci`. A interface continua sem dependências externas.
+O projeto usa TypeScript com [Bun](https://bun.com/docs/installation) 1.5 ou superior, Vue e Vite na interface e Drizzle ORM com SQLite no servidor. A interface compilada não busca nada fora do servidor da família.
 
 Abra um terminal e inicie o servidor. Se você clonou o projeto em outro local, ajuste o caminho nos dois blocos de comandos.
 
 ```sh
 cd /home/lucas/code/elo
-npm ci
-npm start
+bun install
+bun run build
+bun start
 ```
 
-Mantenha o terminal aberto e acesse http://127.0.0.1:3000 no mesmo computador. Para usar o celular, siga a seção [Celulares e rede](#celulares-e-rede).
+Mantenha o terminal aberto e acesse http://127.0.0.1:3000 no mesmo computador. Para usar o celular, siga a seção [Celulares e rede](#celulares-e-rede). Repita `bun run build` e reinicie o servidor depois de atualizar o código.
+
+Um banco criado pelas versões em Node.js é adotado na primeira inicialização, com perfis, sessões e conversas. Faça uma cópia de `data/` com o servidor parado antes de atualizar.
+
+## Desenvolvimento
+
+`bun run dev` inicia o servidor e o Vite com recarga automática. Abra http://127.0.0.1:5173. O Vite encaminha a API para a porta do servidor. Nesse modo não há service worker, cache offline nem notificações. Use uma pasta temporária para não misturar com os dados reais, por exemplo `DATA=/tmp/elo-dev bun run dev`.
+
+| Comando | Função |
+| --- | --- |
+| `bun run dev` | Servidor e interface em desenvolvimento |
+| `bun run build` | Compila a interface e o service worker em `dist/` |
+| `bun start` | Inicia o servidor com a interface compilada |
+| `bun run elo <comando>` | Administração pelo terminal |
+| `bun run typecheck` | Confere os tipos do servidor, do service worker e do Vue |
+| `bun run test` | Tipos, compilação e testes automatizados |
+| `bun run test:pwa` | Roteiro no Chrome, após a compilação |
+| `bun run db:generate` | Gera a migração após mudar `server/schema.ts` |
+
+| Pasta | Conteúdo |
+| --- | --- |
+| `server/` | Servidor HTTP, regras de acesso, esquema do banco e comandos do terminal |
+| `shared/` | Tipos do contrato entre servidor e interface |
+| `web/` | Páginas, componentes Vue, service worker e arquivos públicos |
+| `drizzle/` | Migrações SQL, aplicadas ao iniciar |
+| `tests/` | Testes do servidor, da migração e do navegador |
+
+Para mudar o banco, altere `server/schema.ts`, execute `bun run db:generate -- --name descricao`, revise o SQL e versione a pasta `drizzle/`. Nunca edite uma migração já publicada.
 
 ## Convidar e entrar
 
@@ -52,7 +80,7 @@ Quem recebe abre o link e toca em **Entrar** ou cola o link na tela de entrada d
 ## Administração e primeiro convite
 
 1. Após iniciar ou reiniciar o servidor atualizado, abra [Administrar convites](http://127.0.0.1:3000/admin) no computador do servidor. Em uma instalação HTTPS, acrescente `/admin` ao endereço do Elo.
-2. Entre como **admin** com a sua senha. Na primeira configuração manual, execute `node server.js admin-inicializar` no servidor, com o mesmo usuário e DATA do serviço, para gerar a senha inicial. Guarde-a em um gerenciador de senhas. Se esquecer a senha, no terminal do servidor, na pasta do projeto, execute `node server.js admin` com o mesmo usuário e diretório DATA do serviço. Digite os 8 números no painel e toque em **Entrar**. O código vale por 5 minutos, com até 5 tentativas.
+2. Entre como **admin** com a sua senha. Na primeira configuração manual, execute `bun run elo admin-inicializar` no servidor, com o mesmo usuário e DATA do serviço, para gerar a senha inicial. Guarde-a em um gerenciador de senhas. Se esquecer a senha, no terminal do servidor, na pasta do projeto, execute `bun run elo admin` com o mesmo usuário e diretório DATA do serviço. Digite os 8 números no painel e toque em **Entrar**. O código vale por 5 minutos, com até 5 tentativas.
 3. Escreva o nome da pessoa e toque em **Gerar convite**. Copie o link antes de gerar o próximo. Para celulares, use o painel no endereço HTTPS acessível aos aparelhos. Um link de 127.0.0.1 só funciona no próprio computador.
 4. Compartilhe somente o convite individual. No aplicativo, cole o link inteiro no campo de convite. Para entrar você mesmo, gere um convite com seu nome.
 5. Use **Cancelar convite** ou **Remover acesso** conforme necessário. Ao terminar, toque em **Sair da administração**.
@@ -65,21 +93,21 @@ Em outro terminal, crie os primeiros convites e confira a lista de participantes
 
 ```sh
 cd /home/lucas/code/elo
-node server.js convidar "Maria"
-node server.js convidar "João"
-node server.js listar
+bun run elo convidar "Maria"
+bun run elo convidar "João"
+bun run elo listar
 ```
 
 Cole cada convite em um perfil de navegador diferente e toque em Entrar. Para montar um link, acrescente a saída completa ao endereço sem barra final. O convite vale 15 minutos e funciona uma vez. Entregue pessoalmente após confirmar a identidade. Quem receber o código pode assumir aquele nome. Todos veem os nomes dos participantes. Não há busca pública.
 
-Para bloquear um aparelho ou cancelar um convite, confira o número em listar e execute, por exemplo, `node server.js remover 2`. A revogação impede novos acessos. Dados já baixados continuam no dispositivo. Cada convite cria um perfil separado. Um novo perfil não recupera conversas anteriores.
+Para bloquear um aparelho ou cancelar um convite, confira o número em listar e execute, por exemplo, `bun run elo remover 2`. A revogação impede novos acessos. Dados já baixados continuam no dispositivo. Cada convite cria um perfil separado. Um novo perfil não recupera conversas anteriores.
 
 ## Celulares e rede
 
 Hospede em um computador que fique ligado. Use certificado TLS confiável nos aparelhos e correspondente ao nome do servidor. Para escutar em todas as interfaces, use
 
 ```sh
-CERT=/caminho/certificado.pem KEY=/caminho/chave.pem PORT=8443 npm start
+CERT=/caminho/certificado.pem KEY=/caminho/chave.pem PORT=8443 bun start
 ```
 
 Acesse https://elo.exemplo.org:8443 substituindo pelo seu domínio. No iPhone use Compartilhar → Adicionar à Tela de Início no Safari. No Android use Instalar aplicativo ou Adicionar à tela inicial no Chrome. Instale antes de colar o convite para manter a sessão no contexto correto.
@@ -100,11 +128,13 @@ Use um convite por instalação. Abra o app e cole o convite manualmente. Links 
 
 ## Validação e próximos passos
 
-Os testes automatizados passaram com um banco SQLite temporário. Eles verificam o bloqueio de acesso sem sessão, a rejeição de convites reutilizados, a privacidade da conversa diante de um terceiro familiar e a revogação de acesso. Para repetir os testes, execute `npm test` na pasta do projeto.
+Os testes automatizados passaram com um banco SQLite temporário. Eles verificam o bloqueio de acesso sem sessão, a rejeição de convites reutilizados, a privacidade da conversa diante de um terceiro familiar, a revogação de acesso e a migração de bancos anteriores. Para repetir os testes, execute `bun run test` na pasta do projeto.
+
+O roteiro `bun run test:pwa` usa o Chrome instalado, ou o executável indicado em `ELO_CHROME`, com servidor e banco temporários. Cobre entrada, administração, mensagens, imagens, exclusão, bloqueio, reabertura sem rede, gravação e reprodução de áudio e chamadas entre duas sessões. Microfone, câmera e rede são simulados no mesmo computador. Para salvar capturas de tela, indique uma pasta existente em `ELO_SHOTS`.
 
 A interface foi conferida no Chromium em 360 px, com fonte ampliada em até 150% e navegação por teclado. Com perfis em sessões isoladas e um banco temporário, foram testados o acesso por convite, as mensagens nos dois sentidos, as carinhas e a reabertura da interface PWA sem conexão.
 
-**Validação pendente** — Confira também a escolha e remoção da foto nas versões nativas para Android e iOS.  O roteiro em dois aparelhos físicos ainda precisa cobrir chamadas, gravação e reprodução de áudio, perda de Wi-Fi, funcionamento em rede local sem internet, notificações em segundo plano e leitores de tela.
+**Validação pendente** — A versão em Bun e Vue ainda não foi testada em aparelhos físicos, em leitores de tela, com entrega real de push nem na VPS. O workflow e o `bootstrap.sh` atualizados ainda não foram executados. Confira também a escolha e remoção da foto nas versões nativas para Android e iOS.  O roteiro em dois aparelhos físicos ainda precisa cobrir chamadas, gravação e reprodução de áudio, perda de Wi-Fi, funcionamento em rede local sem internet, notificações em segundo plano e leitores de tela.
 
 Em dois aparelhos, confira as margens no iPhone, o convite de participante, a prévia de imagens e a exclusão nos dois modos. Confirme envio nos dois sentidos, emojis, gravação e cancelamento, reprodução cruzada, atender, recusar, desligar e reconectar após perder o Wi-Fi. Repita com leitor de tela e fonte ampliada.
 
@@ -187,9 +217,17 @@ open Elo.xcodeproj
 
 ## Deploy web em elo.paxa.dev
 
-O workflow `.github/workflows/deploy.yml` usa push em main ou execução manual em Actions → Elo web. Os jobs de Android e iOS compilam separadamente, sem assinatura de distribuição. O job web exige testes aprovados e envia apenas public, package.json e server.js. O SQLite e os segredos ficam em /var/lib/elo entre versões.
+> **Migração de Node.js para Bun** — Faça uma vez, antes do primeiro push em main com esta versão. Até lá o workflow para antes de publicar e a versão atual continua no ar.
+>
+> 1. Em psique, instale o Bun em `/usr/local/bin/bun` como arquivo legível por todos, não como link para a pasta de um usuário. O serviço não enxerga `/root` nem `/home`. Confira com `sudo -u elo /usr/local/bin/bun --version`.
+> 2. Pare o serviço, copie `/var/lib/elo` para um local protegido e inicie de novo.
+> 3. No computador com acesso root, com as mudanças já em um commit local, execute `bash deploy/bootstrap.sh nginx`. Ele compila a interface, troca o serviço e publica.
+>
+> Nesta primeira troca o retorno automático não funciona, pois a versão anterior depende do serviço em Node.js. Para voltar, restaure `ExecStart=/usr/bin/node server.js` em `/etc/systemd/system/elo.service`, execute `systemctl daemon-reload`, aponte `releases/current` para a versão anterior e reinicie. O banco continua compatível com ela.
 
-1. Aponte o DNS para a VPS psique (23.94.50.176). Verifique as portas públicas 80 e 443, Nginx com /etc/nginx/sites.d ou /etc/nginx/conf.d, Certbot com o plugin DNS da Cloudflare, Node 24+ em /usr/bin/node, systemd, curl, tar e flock. Em SELinux, confirme a permissão do Nginx para conectar ao backend em 127.0.0.1:3187. Mantenha essa porta interna.
+O workflow `.github/workflows/deploy.yml` usa push em main ou execução manual em Actions → Elo web. Os jobs de Android e iOS compilam separadamente, sem assinatura de distribuição. O job web exige testes aprovados e envia o servidor, as migrações, a interface compilada e as dependências de produção, reunidos por `deploy/package.sh`. O SQLite e os segredos ficam em /var/lib/elo entre versões.
+
+1. Aponte o DNS para a VPS psique (23.94.50.176). Verifique as portas públicas 80 e 443, Nginx com /etc/nginx/sites.d ou /etc/nginx/conf.d, Certbot com o plugin DNS da Cloudflare, Bun 1.5+ em /usr/local/bin/bun, systemd, curl, tar e flock. Em SELinux, confirme a permissão do Nginx para conectar ao backend em 127.0.0.1:3187. Mantenha essa porta interna.
 2. Use PROJECT_PATH=/var/www/elo.paxa.dev (valor padrão). Configure os Secrets SSH_USER, SSH_PORT e SSH_PASS (ou SSH_KEY). A chave pública de host em deploy/known_hosts veio do cadastro SSH de psique. Se houver rotação, confirme a nova chave pelo console da VPS antes de atualizá-la.
 3. Na primeira instalação, execute o comando abaixo no computador que acessa `root@psique` com chave SSH. Informe apenas o nome do usuário Linux correspondente a SSH_USER. O script instala o serviço, configura o Nginx e Certbot, valida o sudoers e publica o checkout local. Use uma cópia limpa e revisada do repositório. A chave SSH de root permanece no computador.
 
@@ -205,7 +243,7 @@ O arquivo preferencial é `/etc/nginx/sites.d/70-elo.paxa.dev.conf`. A configura
 O exemplo em [deploy/elo.sudoers.example](deploy/elo.sudoers.example) permite apenas o comando de reinício do Elo. O instalador substitui o usuário de exemplo, valida a regra com visudo e instala /etc/sudoers.d/elo como root:root com modo 0440. Para instalar apenas a regra a partir de um checkout confiável na VPS, execute como root `bash deploy/install-sudoers.sh usuario_de_deploy`. Confira as demais permissões com `sudo -l -U usuario_de_deploy`. O script não restringe permissões concedidas por outros arquivos.
 
 4. Para deploys normais basta permissão de escrita em /var/www/elo.paxa.dev/releases e sudo sem senha restrito a `/usr/bin/systemctl restart elo.service`. Não conceda sudo irrestrito ao robô. Revise as configurações de produção e a renovação do certificado. Alterações em deploy/elo.service ou deploy/elo.conf após a instalação exigem reaplicar setup.sh. Proteja main e o ambiente production no GitHub.
-5. Confira `curl -fsS https://elo.paxa.dev/health` e compare version com o SHA da publicação. O script tenta voltar ao link da versão anterior em caso de falha no teste HTTPS. Não reverte o banco. Faça backup SQLite consistente antes de migrações. Diagnóstico na VPS com `sudo journalctl -u elo.service -n 60`. Na pasta da versão ativa, execute `sudo -u elo env DATA=/var/lib/elo node server.js admin` e use o código em /admin. Não compartilhe o código.
+5. Confira `curl -fsS https://elo.paxa.dev/health` e compare version com o SHA da publicação. O script tenta voltar ao link da versão anterior em caso de falha no teste HTTPS. Não reverte o banco. Faça backup SQLite consistente antes de migrações. Diagnóstico na VPS com `sudo journalctl -u elo.service -n 60`. Na pasta da versão ativa, execute `sudo -u elo env DATA=/var/lib/elo /usr/local/bin/bun server/index.ts admin` e use o código em /admin. Não compartilhe o código.
 6. Revise o texto em /privacidade com o responsável pelo serviço antes da distribuição pública, incluindo identificação, canal externo de denúncias e exclusão, retenção de backups e registros do proxy. Teste acessibilidade e chamadas em aparelhos reais.
 
 ### Credenciais de demonstração das lojas
@@ -214,13 +252,13 @@ No servidor, ative somente durante a avaliação. O comando troca as duas creden
 
 ```sh
 cd /var/www/elo.paxa.dev/releases/current
-sudo -u elo env DATA=/var/lib/elo /usr/bin/node server.js revisao ativar
+sudo -u elo env DATA=/var/lib/elo /usr/local/bin/bun server/index.ts revisao ativar
 ```
 
 Abra /var/lib/elo/review.txt de forma privada na VPS. Cada linha corresponde a um perfil de teste reutilizável. Forneça os códigos apenas nos campos privados de revisão. Use um por aparelho. Um novo login encerra a sessão anterior daquele perfil. Os dois perfis só podem conversar entre si. Nunca use dados reais. Para encerrar o acesso e limpar a demonstração, execute na mesma pasta
 
 ```sh
-sudo -u elo env DATA=/var/lib/elo /usr/bin/node server.js revisao desativar
+sudo -u elo env DATA=/var/lib/elo /usr/local/bin/bun server/index.ts revisao desativar
 ```
 
 ## Instalar o Elo por APK sem publicar no Google Play

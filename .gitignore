@@ -1,7 +1,6 @@
 data/
 *.pem
 *.key
-/public/app.js
 .gradle/
 .idea/
 build/
@@ -17,3 +16,4 @@ DerivedData/
 *.pfx
 
 node_modules/
+dist/

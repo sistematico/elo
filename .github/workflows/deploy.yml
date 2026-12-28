@@ -15,23 +15,20 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v6
+      - uses: oven-sh/setup-bun@v2
         with:
-          node-version: 24
+          bun-version-file: package.json
       - run: |
-          npm ci --ignore-scripts --no-audit --no-fund
-          npm test
-          for file in public/*.js; do node --check "$file"; done
+          bun install --frozen-lockfile --ignore-scripts
+          bun run test
           for file in deploy/*.sh; do bash -n "$file"; done
           sudo visudo -cf deploy/elo.sudoers.example
-      - name: Validar PWA no Chrome em telas de celular e computador
+      - name: Conferir se as migrações acompanham o esquema
         run: |
-          npm install --prefix "$RUNNER_TEMP/pwa" --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
-          DATA="$RUNNER_TEMP/elo" PORT=3188 node server.js &
-          pid=$!
-          trap 'kill "$pid"' EXIT
-          curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:3188/health
-          NODE_PATH="$RUNNER_TEMP/pwa/node_modules" node tests/pwa.cjs
+          bun run db:generate
+          test -z "$(git status --porcelain drizzle)" || { echo "::error::Execute bun run db:generate e versione drizzle/."; exit 1; }
+      - name: Validar PWA no Chrome em telas de celular e computador
+        run: bun run test:pwa
   deploy:
     needs: test
     if: github.ref == 'refs/heads/main'
@@ -42,9 +39,9 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v6
+      - uses: oven-sh/setup-bun@v2
         with:
-          node-version: 24
+          bun-version-file: package.json
       - name: Publicar em psique
         env:
           SSH_USER: ${{ secrets.SSH_USER }}
@@ -67,12 +64,12 @@ jobs:
             client=(sshpass -e "${client[@]}")
           fi
           host="$SSH_USER@23.94.50.176"
-          if ! "${client[@]}" "$host" 'test -w /var/www/elo.paxa.dev/releases && test -f /etc/systemd/system/elo.service && sudo -n -l /usr/bin/systemctl restart elo.service >/dev/null'; then
+          if ! "${client[@]}" "$host" 'test -w /var/www/elo.paxa.dev/releases && grep -q ^ExecStart=/usr/local/bin/bun /etc/systemd/system/elo.service && test -x /usr/local/bin/bun && sudo -n -l /usr/bin/systemctl restart elo.service >/dev/null'; then
             echo "::error::Execute bash deploy/bootstrap.sh no computador com acesso root a psique."
             exit 1
           fi
-          npm ci --omit=dev --ignore-scripts --no-audit --no-fund
-          tar czf - package.json package-lock.json server.js public node_modules | "${client[@]}" "$host" "bash -c '$(cat deploy/activate.sh)' -- $GITHUB_SHA $PROJECT_PATH"
+          bash deploy/package.sh "$RUNNER_TEMP/elo.tar.gz"
+          "${client[@]}" "$host" "bash -c '$(cat deploy/activate.sh)' -- $GITHUB_SHA $PROJECT_PATH" < "$RUNNER_TEMP/elo.tar.gz"
   android:
     runs-on: ubuntu-latest
     steps:

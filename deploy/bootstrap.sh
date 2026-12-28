@@ -10,7 +10,12 @@ fi
 sha=$(git rev-parse HEAD)
 ssh_cmd=(ssh -F "$HOME/.ssh/config" -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 root@psique)
 "${ssh_cmd[@]}" "test \"\$(id -u)\" = 0 && id '$user' >/dev/null"
-git archive --format=tar.gz HEAD deploy package.json server.js public | "${ssh_cmd[@]}" "bash -c '
+# Compila o commit atual em uma cópia limpa. A VPS recebe a interface pronta.
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+git archive --format=tar HEAD | tar xf - -C "$work"
+bash "$work/deploy/package.sh" "$work/release.tar.gz"
+tar czf - -C "$work" deploy release.tar.gz | "${ssh_cmd[@]}" "bash -c '
   set -euo pipefail
   work=\$(mktemp -d)
   trap \"rm -rf -- \\\"\$work\\\"\" EXIT
@@ -19,6 +24,6 @@ git archive --format=tar.gz HEAD deploy package.json server.js public | "${ssh_c
   export DEPLOY_USER=$user
   bash deploy/setup.sh
   bash deploy/install-sudoers.sh $user
-  tar czf - package.json server.js public | runuser -u $user -- bash -c \"\$(cat deploy/activate.sh)\" -- $sha /var/www/elo.paxa.dev
+  runuser -u $user -- bash -c \"\$(cat deploy/activate.sh)\" -- $sha /var/www/elo.paxa.dev < release.tar.gz
 '"
 curl -fsS https://elo.paxa.dev/health | grep -F "$sha"
